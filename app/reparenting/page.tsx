@@ -303,7 +303,7 @@ export default function ReparentingPage() {
         <div className="flex h-14 w-14 animate-pulse items-center justify-center rounded-[1.25rem] bg-[#bd6f52] text-white shadow-lg shadow-[#bd6f52]/25">
           <HeartIcon className="h-7 w-7" />
         </div>
-        <p className="text-sm text-[#a58a7b]">正在为你留一盏小灯…</p>
+        <p className="text-base text-[#a58a7b]">正在为你留一盏小灯…</p>
       </div>
     );
   }
@@ -311,19 +311,14 @@ export default function ReparentingPage() {
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] flex-col bg-[#fbf4ec] text-[#4f3d34]">
       <div className="mx-auto flex h-full w-full max-w-3xl flex-col px-3 sm:px-6">
-        <header className="flex shrink-0 items-center justify-between gap-2 pb-3 pt-4 sm:pt-6">
+        <header className="flex shrink-0 items-center justify-between gap-2 pb-2 pt-3 sm:pt-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[1.15rem] bg-gradient-to-br from-[#bd6f52] to-[#dfa184] text-white shadow-[0_12px_28px_-14px_rgba(166,94,68,0.65)] sm:h-11 sm:w-11">
               <HeartIcon className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
-            <div className="min-w-0">
-              <h1 className="truncate text-base font-semibold tracking-tight sm:text-lg">
-                温柔再抚育
-              </h1>
-              <p className="truncate text-[11px] text-[#9b7c6b] sm:text-xs">
-                我在呢，慢慢说，不用急
-              </p>
-            </div>
+            <h1 className="truncate text-xl font-bold tracking-tight text-[#4f3d34] sm:text-2xl">
+              舒心闲谈
+            </h1>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
@@ -331,7 +326,7 @@ export default function ReparentingPage() {
               type="button"
               onClick={handleNewChat}
               disabled={messages.length === 0 && !input.trim() && !loading}
-              className="flex h-9 items-center gap-1.5 rounded-xl border border-[#e8d6c9] bg-white/70 px-2.5 text-xs font-semibold text-[#8f6d5c] shadow-sm transition hover:border-[#d8ab96] hover:text-[#a65e44] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#bd6f52]/20 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-10 items-center gap-1.5 rounded-xl border border-[#e8d6c9] bg-white/70 px-3 text-[13px] font-semibold text-[#8f6d5c] shadow-sm transition hover:border-[#d8ab96] hover:text-[#a65e44] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#bd6f52]/20 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <RefreshIcon className="h-4 w-4" />
               <span className="hidden sm:inline">开启新对话</span>
@@ -341,46 +336,26 @@ export default function ReparentingPage() {
               type="button"
               onClick={openPasswordDialog}
               aria-label="设置访问密码"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#e8d6c9] bg-white/70 text-[#8f6d5c] shadow-sm transition hover:border-[#d8ab96] hover:text-[#a65e44] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#bd6f52]/20 sm:w-auto sm:gap-1.5 sm:px-2.5"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e8d6c9] bg-white/70 text-[#8f6d5c] shadow-sm transition hover:border-[#d8ab96] hover:text-[#a65e44] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#bd6f52]/20 sm:w-auto sm:gap-1.5 sm:px-3"
             >
               <KeyIcon className="h-4 w-4" />
-              <span className="hidden text-xs font-semibold sm:inline">密码</span>
+              <span className="hidden text-[13px] font-semibold sm:inline">密码</span>
             </button>
           </div>
         </header>
 
-        <div className="mb-2 flex shrink-0 items-start gap-2 rounded-2xl border border-[#ecd9c8] bg-white/60 px-3 py-2 text-[11.5px] leading-5 text-[#7b6152] shadow-sm">
-          <HeartIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#bd6f52]" />
-          <p className="min-w-0">
-            不用组织语言，说一句也可以。请隐去姓名、单位等信息；聊天记录只保存在本机。
-          </p>
-        </div>
-
         <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-[1.75rem] border border-b-0 border-[#eddccf] bg-[#fffaf6]/85 shadow-[0_24px_60px_-40px_rgba(120,78,55,0.5)]">
-          <div className="flex shrink-0 items-center justify-between border-b border-[#f0e1d5] px-4 py-2">
-            <span className="flex items-center gap-1.5 text-[11px] font-medium text-[#8a6a58]">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500/80" />
-              陪着你
-            </span>
-            <span className="text-[10.5px] text-[#b09a8d]">记录只存本机</span>
-          </div>
-
           <div
             ref={scrollRef}
             role="log"
             aria-live="polite"
             aria-relevant="additions text"
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 py-5 sm:px-5"
           >
             {messages.length === 0 ? (
               <ChatWelcome onPick={sendMessage} disabled={loading} />
             ) : (
-              <div className="space-y-4">
-                <div className="text-center">
-                  <span className="rounded-full bg-[#f6e8dc] px-2.5 py-1 text-[10px] text-[#a58a7b]">
-                    对话会自动保存在本机
-                  </span>
-                </div>
+              <div className="space-y-5">
                 {messages.map((message) => (
                   <ChatBubble key={message.id} message={message} />
                 ))}
@@ -389,7 +364,7 @@ export default function ReparentingPage() {
             )}
           </div>
 
-          <div className="shrink-0 border-t border-[#f0e1d5] bg-[#fffaf5] px-3 pb-[calc(env(safe-area-inset-bottom)_+_0.75rem)] pt-2.5 sm:px-4">
+          <div className="shrink-0 border-t border-[#f0e1d5] bg-[#fffaf5] px-3 pb-[calc(env(safe-area-inset-bottom)_+_0.75rem)] pt-3 sm:px-4">
             {error ? (
               <ErrorNotice
                 message={error}
@@ -414,22 +389,17 @@ export default function ReparentingPage() {
                 rows={1}
                 maxLength={MAX_MESSAGE_LENGTH}
                 placeholder="说一句就好，我在听…"
-                className="max-h-32 min-h-11 flex-1 resize-none overflow-y-auto rounded-2xl border border-[#ead8c8] bg-[#fffaf6] px-3.5 py-2.5 text-[15px] leading-6 text-[#4f3d34] outline-none transition placeholder:text-[#b7a094] focus:border-[#d28c6d] focus:bg-white focus:ring-4 focus:ring-[#d28c6d]/10"
+                className="max-h-32 min-h-12 flex-1 resize-none overflow-y-auto rounded-2xl border border-[#ead8c8] bg-[#fffaf6] px-4 py-3 text-base leading-relaxed text-[#4f3d34] outline-none transition placeholder:text-[#b7a094] focus:border-[#d28c6d] focus:bg-white focus:ring-4 focus:ring-[#d28c6d]/10"
               />
               <button
                 type="submit"
                 disabled={loading || !input.trim()}
                 aria-label="发送"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#bd6f52] text-white shadow-[0_12px_26px_-14px_rgba(166,94,68,0.9)] transition hover:bg-[#aa6045] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#bd6f52]/25 disabled:cursor-not-allowed disabled:bg-[#d8c6ba] disabled:shadow-none"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#bd6f52] text-white shadow-[0_12px_26px_-14px_rgba(166,94,68,0.9)] transition hover:bg-[#aa6045] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#bd6f52]/25 disabled:cursor-not-allowed disabled:bg-[#d8c6ba] disabled:shadow-none"
               >
                 {loading ? <LoadingSpinner /> : <SendIcon className="h-5 w-5" />}
               </button>
             </form>
-
-            <div className="mt-1.5 flex items-center justify-between gap-2 px-0.5 text-[10px] leading-4 text-[#b09a8d]">
-              <span className="truncate">Enter 发送 · Shift + Enter 换行</span>
-              <span className="shrink-0">AI 陪伴，不替代专业帮助</span>
-            </div>
           </div>
         </section>
       </div>
@@ -449,15 +419,15 @@ export default function ReparentingPage() {
 
 function AssistantAvatar() {
   return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#bd6f52] text-white shadow-sm">
-      <HeartIcon className="h-4 w-4" />
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#bd6f52] text-white shadow-sm">
+      <HeartIcon className="h-4.5 w-4.5" />
     </div>
   );
 }
 
 function UserAvatar() {
   return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ead8c8] text-[11px] font-semibold text-[#8a5a43]">
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ead8c8] text-xs font-semibold text-[#8a5a43]">
       我
     </div>
   );
@@ -471,30 +441,25 @@ function ChatWelcome({
   disabled: boolean;
 }) {
   return (
-    <div className="flex h-full min-h-[320px] flex-col justify-center gap-4">
+    <div className="flex h-full min-h-[320px] flex-col justify-center gap-5">
       <div className="flex items-start gap-2.5">
         <AssistantAvatar />
-        <div className="max-w-[85%] rounded-2xl rounded-tl-md border border-[#f0dfd1] bg-white px-3.5 py-2.5 text-[14px] leading-6 text-[#5b453a] shadow-sm">
+        <div className="max-w-[85%] rounded-2xl rounded-tl-md border border-[#f0dfd1] bg-white px-4 py-3 text-base leading-relaxed text-[#5b453a] shadow-sm">
           你来了呀。今天不管发生了什么，都可以慢慢说给我听。
         </div>
       </div>
-      <div className="pl-11">
-        <p className="mb-2 text-[11.5px] text-[#a58a7b]">
-          不知道从哪说起？可以试试：
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {STARTERS.map((starter) => (
-            <button
-              key={starter}
-              type="button"
-              disabled={disabled}
-              onClick={() => onPick(starter)}
-              className="rounded-full border border-[#e7cbb9] bg-white/80 px-3 py-1.5 text-xs text-[#8a5a43] transition hover:border-[#d28c6d] hover:bg-[#fff1e8] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {starter}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap gap-2 pl-11">
+        {STARTERS.map((starter) => (
+          <button
+            key={starter}
+            type="button"
+            disabled={disabled}
+            onClick={() => onPick(starter)}
+            className="rounded-full border border-[#e7cbb9] bg-white/80 px-3.5 py-2 text-sm text-[#8a5a43] transition hover:border-[#d28c6d] hover:bg-[#fff1e8] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {starter}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -512,7 +477,7 @@ function ChatBubble({ message }: { message: ReparentingChatMessage }) {
         }`}
       >
         <div
-          className={`whitespace-pre-wrap break-words rounded-2xl border px-3.5 py-2.5 text-[14px] leading-6 shadow-sm ${
+          className={`whitespace-pre-wrap break-words rounded-2xl border px-4 py-3 text-base leading-relaxed shadow-sm ${
             isUser
               ? "rounded-tr-md border-[#bd6f52] bg-[#bd6f52] text-white"
               : "rounded-tl-md border-[#f0dfd1] bg-white text-[#5b453a]"
@@ -522,7 +487,7 @@ function ChatBubble({ message }: { message: ReparentingChatMessage }) {
         </div>
         <time
           dateTime={message.createdAt}
-          className="mt-1 px-1 text-[10px] text-[#b09a8d]"
+          className="mt-1.5 px-1 text-[11px] text-[#b09a8d]"
         >
           {formatChatTime(message.createdAt)}
         </time>
@@ -561,15 +526,15 @@ function ErrorNotice({
   return (
     <div
       role="alert"
-      className="mb-2 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-2 text-[11.5px] leading-5 text-rose-800"
+      className="mb-2 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm leading-relaxed text-rose-800"
     >
-      <AlertIcon className="h-3.5 w-3.5 shrink-0" />
+      <AlertIcon className="h-4 w-4 shrink-0" />
       <span className="min-w-0 flex-1 break-words">{message}</span>
       <button
         type="button"
         onClick={onRetry}
         disabled={retryDisabled}
-        className="shrink-0 rounded-lg bg-white/80 px-2 py-1 text-[11px] font-semibold text-rose-700 disabled:opacity-50"
+        className="shrink-0 rounded-lg bg-white/80 px-2.5 py-1 text-[13px] font-semibold text-rose-700 disabled:opacity-50"
       >
         重试
       </button>

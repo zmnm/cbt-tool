@@ -7,13 +7,13 @@ import { BrainIcon, HeartIcon, ShieldLockIcon, SparklesIcon } from "./icons";
 const TABS = [
   {
     href: "/",
-    label: "专业 CBT 分析",
+    label: "思维梳理",
     icon: BrainIcon,
     activeClass: "bg-teal-600 text-white shadow-sm shadow-teal-600/25",
   },
   {
     href: "/reparenting",
-    label: "温柔再抚育模式",
+    label: "舒心闲谈",
     icon: HeartIcon,
     activeClass: "bg-[#bd6f52] text-white shadow-sm shadow-[#bd6f52]/25",
   },
@@ -49,7 +49,7 @@ export default function AppNav() {
                 key={tab.href}
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/20 sm:px-4 sm:text-[13px] ${
+                className={`flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/20 sm:h-10 sm:px-5 sm:text-[15px] ${
                   active
                     ? tab.activeClass
                     : "text-stone-500 hover:bg-stone-50 hover:text-stone-800"

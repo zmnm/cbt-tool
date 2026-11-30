@@ -8,9 +8,9 @@ export const metadata: Metadata = {
     template: "%s · CBT 认知概念化助手",
   },
   description:
-    "面向心理咨询师与督导师的 CBT 认知概念化辅助工具，以及温柔再抚育模式：从脱敏材料出发，生成结构化概念化或四层暖心回信。",
+    "面向心理咨询师与督导师的 CBT 认知概念化辅助工具，包含「思维梳理」与「舒心闲谈」两种模式。",
   applicationName: "CBT 认知概念化助手",
-  keywords: ["CBT", "认知行为治疗", "认知概念化", "心理咨询", "督导", "再抚育"],
+  keywords: ["CBT", "认知行为治疗", "认知概念化", "心理咨询", "督导", "舒心闲谈"],
   robots: { index: false, follow: false },
 };
 
