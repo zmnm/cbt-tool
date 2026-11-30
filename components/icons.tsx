@@ -189,6 +189,15 @@ export function StopIcon(props: IconProps) {
   );
 }
 
+export function SendIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4.5 11.6 20 4.2l-7.1 16-2.3-6.5-6.1-2.1Z" />
+      <path d="m10.6 13.7 3.8-3.8" />
+    </svg>
+  );
+}
+
 export function HeartIcon(props: IconProps) {
   return (
     <svg {...base(props)}>

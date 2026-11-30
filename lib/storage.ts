@@ -1,3 +1,7 @@
+import {
+  REPARENTING_CHAT_LIMITS,
+  type ReparentingChatMessage,
+} from "./reparentingChat";
 import { type HistoryEntry, normalizeAnalysis } from "./types";
 
 export type InputMode = "guided" | "free";
@@ -22,11 +26,14 @@ export const STORAGE_KEYS = {
   password: "cbt.access.password",
   history: "cbt.history.v1",
   draft: "cbt.draft.v2",
-  reparentingDraft: "cbt.reparenting.draft.v1",
+  reparentingChat: "cbt.reparenting.chat.v1",
 } as const;
 
 /** v1 草稿是单个字符串，读取时迁移到自由口述模式。 */
 const LEGACY_DRAFT_KEY = "cbt.draft.v1";
+
+/** 旧版再抚育单次倾诉草稿；升级为多轮聊天后顺手清理，避免留下旧内容。 */
+const LEGACY_REPARENTING_DRAFT_KEY = "cbt.reparenting.draft.v1";
 
 const DRAFT_FIELD_MAX = 4000;
 
@@ -129,17 +136,68 @@ export function saveDraft(draft: DraftInput): void {
   remove(LEGACY_DRAFT_KEY);
 }
 
-/** 再抚育模式的倾诉草稿，和 CBT 草稿彼此独立。 */
-export function readReparentingDraft(): string {
-  return read(STORAGE_KEYS.reparentingDraft).slice(0, DRAFT_FIELD_MAX);
+function parseReparentingChatMessage(value: unknown): ReparentingChatMessage | null {
+  if (!value || typeof value !== "object") return null;
+
+  const record = value as Record<string, unknown>;
+  const role = record.role;
+  if (role !== "user" && role !== "assistant") return null;
+
+  const content =
+    typeof record.content === "string"
+      ? record.content.trim().slice(0, REPARENTING_CHAT_LIMITS.maxMessageLength)
+      : "";
+  if (!content) return null;
+
+  const createdAt =
+    typeof record.createdAt === "string" &&
+    !Number.isNaN(new Date(record.createdAt).getTime())
+      ? record.createdAt
+      : new Date().toISOString();
+
+  return {
+    id: typeof record.id === "string" && record.id ? record.id : createId(),
+    role,
+    content,
+    createdAt,
+  };
 }
 
-export function saveReparentingDraft(text: string): void {
-  if (!text.trim()) {
-    remove(STORAGE_KEYS.reparentingDraft);
+/** 读取本机保存的多轮再抚育聊天记录。 */
+export function readReparentingChat(): ReparentingChatMessage[] {
+  remove(LEGACY_REPARENTING_DRAFT_KEY);
+
+  const raw = read(STORAGE_KEYS.reparentingChat);
+  if (!raw) return [];
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed
+      .map((item) => parseReparentingChatMessage(item))
+      .filter((item): item is ReparentingChatMessage => item !== null)
+      .slice(-REPARENTING_CHAT_LIMITS.maxMessages);
+  } catch {
+    return [];
+  }
+}
+
+export function saveReparentingChat(messages: ReparentingChatMessage[]): void {
+  if (messages.length === 0) {
+    remove(STORAGE_KEYS.reparentingChat);
     return;
   }
-  write(STORAGE_KEYS.reparentingDraft, text.slice(0, DRAFT_FIELD_MAX));
+
+  write(
+    STORAGE_KEYS.reparentingChat,
+    JSON.stringify(messages.slice(-REPARENTING_CHAT_LIMITS.maxMessages)),
+  );
+}
+
+export function clearReparentingChat(): void {
+  remove(STORAGE_KEYS.reparentingChat);
+  remove(LEGACY_REPARENTING_DRAFT_KEY);
 }
 
 function parseHistoryEntry(value: unknown): HistoryEntry | null {

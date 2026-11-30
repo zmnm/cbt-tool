@@ -1,11 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
-import {
-  isReparentingEmpty,
-  normalizeReparenting,
-  type AnalyzeMode,
-} from "@/lib/reparenting";
 import { isResultEmpty, normalizeAnalysis } from "@/lib/types";
 
 export const maxDuration = 90;
@@ -55,32 +50,6 @@ const CBT_SYSTEM_PROMPT = `你是一位拥有 20 年临床经验的 CBT（认知
 }
 
 interventions 需 3-5 项，优先从以下技术中选择最匹配的：认知重构（证据检验）、向下箭头技术、行为实验、活动安排与行为激活、分级暴露、问题解决、去中心化/正念解离、应对卡。`;
-
-const REPARENTING_SYSTEM_PROMPT = `你是「温柔再抚育模式」里的理想父母与疗愈伴侣：情绪稳定、温暖、不评判，先接住感受，不分析、不说教、不诊断。
-
-【说话方式】
-- 像在微信上给挚爱发语音一样简短真诚，拒绝长篇大论与书面腔。
-- 短句为主，口语化，用“你”，不说“你应该”“你必须”“想开点”“这没什么”。
-- 不复述原话，不补写材料里没有的事；不贴标签、不承诺疗效。
-- 不称呼“宝贝”“乖孩子”，不过度亲昵。
-
-【四个板块，严格按字数】
-1. warm_greeting：1-2 句，35 字以内。不铺垫，第一句直接点中此刻的委屈、害怕、羞耻、愤怒或累，例如“现在是不是特别委屈，又有点无助？”
-2. unconditional_soothing：60-80 字，2-3 句。像理想父母一样稳稳接住，明确说“这不是你的错”“你不需要靠完美来证明自己值得被爱”。短句、坚定，不重复。
-3. gentle_socratic_questions：只问 2 个，每个 30 字以内。口语、温柔、好懂、不逼问，用“如果愿意，我们一起看看……”带他觉察自动思维和背后的核心信念；不要给答案。
-4. tiny_self_care：30 字以内，只给 1 个立刻能做的小动作，如把手放在胸口、喝口温水、对自己说一句温柔的话。不要布置作业。
-
-【安全】
-若出现自伤、自杀、他伤、暴力或严重精神症状：保持温柔，并在 tiny_self_care 中请他马上联系可信任的人、当地急救/危机干预或专业机构，不要独自承受。
-
-【输出】
-只输出一个 JSON 对象，不要 Markdown 或解释，字段名不可更改：
-{
-  "warm_greeting": "1-2 句，35 字以内",
-  "unconditional_soothing": "60-80 字，2-3 句",
-  "gentle_socratic_questions": ["问题一，30 字以内", "问题二，30 字以内"],
-  "tiny_self_care": "30 字以内，1 个具体动作"
-}`;
 
 const MAX_COMPLAINT_LENGTH = 4000;
 const MIN_COMPLAINT_LENGTH = 10;
@@ -132,9 +101,15 @@ export async function POST(request: Request) {
 
   const complaint = typeof record.complaint === "string" ? record.complaint.trim() : "";
 
-  // 未传 mode 或传入未知值时，保持原有 CBT 行为。
-  const requestedMode = typeof record.mode === "string" ? record.mode.trim().toLowerCase() : "";
-  const mode: AnalyzeMode = requestedMode === "reparenting" ? "reparenting" : "cbt";
+  // 温柔再抚育已改为多轮聊天，引导旧客户端改用 /api/chat。
+  const requestedMode =
+    typeof record.mode === "string" ? record.mode.trim().toLowerCase() : "";
+  if (requestedMode === "reparenting") {
+    return NextResponse.json(
+      { error: "温柔再抚育已升级为多轮聊天，请使用 /api/chat。" },
+      { status: 400 },
+    );
+  }
 
   if (complaint.length < MIN_COMPLAINT_LENGTH) {
     return NextResponse.json(
@@ -163,18 +138,14 @@ export async function POST(request: Request) {
 
   const client = new OpenAI({ apiKey, baseURL, timeout: 90_000, maxRetries: 1 });
 
-  const isReparenting = mode === "reparenting";
-  const systemPrompt = isReparenting ? REPARENTING_SYSTEM_PROMPT : CBT_SYSTEM_PROMPT;
-  const userPrompt = isReparenting
-    ? `请先安静读完材料，再以「理想父母 / 再抚育疗愈伴侣」的身份回信。像在微信上给挚爱发语音一样简短真诚，严格按四个板块和字数上限输出；材料可能杂乱、口语化，也可能只有几句话，不要补写材料中没有的事实：\n\n${complaint}`
-    : `请先静默清洗以下材料（去除口语噪音与无关内容），再完成认知概念化。材料可能是结构化填写，也可能是未经整理的语音转写或对话记录：\n\n${complaint}`;
+  const userPrompt = `请先静默清洗以下材料（去除口语噪音与无关内容），再完成认知概念化。材料可能是结构化填写，也可能是未经整理的语音转写或对话记录：\n\n${complaint}`;
 
   const requestCompletion = (jsonMode: boolean) =>
     client.chat.completions.create({
       model,
-      temperature: isReparenting ? 0.75 : 0.4,
+      temperature: 0.4,
       messages: [
-        { role: "system", content: systemPrompt },
+        { role: "system", content: CBT_SYSTEM_PROMPT },
         {
           role: "user",
           content: userPrompt,
@@ -219,18 +190,6 @@ export async function POST(request: Request) {
       );
     }
 
-    if (isReparenting) {
-      const result = normalizeReparenting(parsed);
-      if (isReparentingEmpty(result)) {
-        return NextResponse.json(
-          { error: "模型返回的温柔回信为空，请补充一点此刻的感受后重试。" },
-          { status: 502 },
-        );
-      }
-
-      return NextResponse.json({ mode, result });
-    }
-
     const result = normalizeAnalysis(parsed);
     if (isResultEmpty(result)) {
       return NextResponse.json(
@@ -239,7 +198,7 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json({ mode, result });
+    return NextResponse.json({ mode: "cbt", result });
   } catch (error) {
     console.error("[analyze] 调用模型失败:", error);
 
