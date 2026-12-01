@@ -60,7 +60,7 @@ const zh = {
         agenda: {
           name: "议程设置",
           short: "议程",
-          focus: "聚焦一个具体困扰",
+          focus: "聚焦今日最想解决的一个困扰",
           goal: "从多个困扰中聚焦今天最想解决的一个具体问题，并明确今天谈完希望带走什么。",
           prompts: [
             "今天时间有限，如果只选一个最想在今天处理的具体困扰，你会选哪一个？",
@@ -448,14 +448,14 @@ const ja: Dictionary = {
           focus: "感情の確認 · 安心感の形成",
           goal: "安心して話せる関係を築きながら、今のお気持ちと状態を丁寧に確認する。",
           prompts: [
-            "本日はお越しいただきありがとうございます。ここまでいらっしゃるのは、いかがでしたか。今のお気持ちは、0〜100 で表すとどのくらいでしょうか。",
+            "本日はお越しいただきありがとうございます。ここにいらっしゃるまで、いかがでしたか。今のお気持ちを 0〜100 の数字で表すと、どのくらいでしょうか。",
             "始める前に一つ確認させてください。今日はどのように進めると、少し安心して話していただけますか。",
           ],
         },
         agenda: {
           name: "アジェンダ設定",
           short: "議題",
-          focus: "一つの困りごとに焦点を当てる",
+          focus: "今日いちばん扱いたい一つの困りごと",
           goal: "いくつかある困りごとの中から、今日いちばん扱いたい具体的なテーマを一つに絞り、今日のゴールを共有する。",
           prompts: [
             "今日はお時間が限られていますので、その中で「今日ここで扱えれば一番よかった」と思えることを一つ選ぶとすれば、どれでしょうか。",
@@ -488,7 +488,7 @@ const ja: Dictionary = {
           focus: "行動実験 · 持ち帰る気づき",
           goal: "無理なく試せる行動実験を一緒に具体化し、今日持ち帰る気づきと次回までの約束を確認する。",
           prompts: [
-            "次回までに、ほんの少し試せそうな行動を一つ挙げるとしたら、何ができそうでしょうか。いつ、どこで、どのくらいの時間なら無理なくできそうですか。",
+            "次回までに、ほんの少し試せそうな行動を一つ挙げるとしたら、どんなことでしょうか。いつ、どこで、どのくらいの時間なら無理なくできそうですか。",
             "今日の話し合いを通して、一番持ち帰りたい気づきは何でしょうか。それを一言で表すと、どうなりますか。",
           ],
         },
@@ -898,7 +898,7 @@ const en: Dictionary = {
         agenda: {
           name: "Agenda setting",
           short: "Agenda",
-          focus: "Focus on one specific concern",
+          focus: "Today's most important concern",
           goal: "Focus on the one concern the client most wants to address today and agree on what would make the session worthwhile.",
           prompts: [
             "We have limited time today. If you could focus on just one specific concern, which one matters most?",
