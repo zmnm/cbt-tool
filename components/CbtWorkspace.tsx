@@ -999,7 +999,10 @@ export default function CbtWorkspace() {
           </span>
         </div>
 
-        <SessionFlow />
+        <SessionFlow
+          key={currentCase?.id ?? "no-case"}
+          caseFile={currentCase}
+        />
 
         <main className="mt-5 grid grid-cols-1 gap-5 pb-2 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
           <div className="min-w-0 space-y-4">

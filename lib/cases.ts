@@ -437,6 +437,83 @@ function coreBeliefsOf(entry: CaseEntry): string[] {
   return lastLayer?.content ? [lastLayer.content] : [];
 }
 
+/** 复诊向导需要的「上次记录」摘要，全部从本机个案档案中提取。 */
+export type CaseSessionSummary = {
+  hasHistory: boolean;
+  lastEntryAt: string | null;
+  lastIntensity: number | null;
+  lastIntensityAt: string | null;
+  lastCoreBelief: string;
+  lastCoreBeliefAt: string | null;
+  lastAction: string;
+  lastActionAt: string | null;
+  lastFocus: string;
+  lastFocusAt: string | null;
+};
+
+function shortenClue(value: string, maxLength = 240): string {
+  return value.replace(/\s+/g, " ").trim().slice(0, maxLength);
+}
+
+function actionOf(entry: CaseEntry): string {
+  if (entry.kind === "socratic") {
+    return entry.result.recommended_coping.find((item) => item.trim()) ?? "";
+  }
+
+  const suggestions = entry.result.behaviorChangeSuggestions.find((item) =>
+    item.trim(),
+  );
+  if (suggestions) return suggestions;
+
+  return (
+    entry.result.interventions
+      .flatMap((intervention) => intervention.steps)
+      .find((item) => item.trim()) ?? ""
+  );
+}
+
+function focusOf(entry: CaseEntry): string {
+  return entry.kind === "analysis"
+    ? entry.result.triggerEvent || entry.complaint
+    : entry.thought;
+}
+
+/**
+ * 按时间从新到旧扫描个案记录，分别取最近一次情绪评分、核心信念、
+ * 行动实验与聚焦议题。这样即使最近一条是深挖记录，也不会丢掉
+ * 上一次 CBT 分析中的评分等线索。
+ */
+export function summarizeCaseHistory(
+  caseFile: CaseFile | null | undefined,
+): CaseSessionSummary {
+  const entries = [...(caseFile?.entries ?? [])].sort(
+    (left, right) =>
+      new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime(),
+  );
+  const lastEntry = entries[0] ?? null;
+
+  const intensityEntry = entries.find(
+    (entry): entry is CaseEntry & { intensity: number } =>
+      entry.intensity !== null,
+  );
+  const coreEntry = entries.find((entry) => coreBeliefsOf(entry).length > 0);
+  const actionEntry = entries.find((entry) => actionOf(entry).trim());
+  const focusEntry = entries.find((entry) => focusOf(entry).trim());
+
+  return {
+    hasHistory: entries.length > 0,
+    lastEntryAt: lastEntry?.createdAt ?? null,
+    lastIntensity: intensityEntry?.intensity ?? null,
+    lastIntensityAt: intensityEntry?.createdAt ?? null,
+    lastCoreBelief: coreEntry ? shortenClue(coreBeliefsOf(coreEntry)[0] ?? "") : "",
+    lastCoreBeliefAt: coreEntry?.createdAt ?? null,
+    lastAction: actionEntry ? shortenClue(actionOf(actionEntry)) : "",
+    lastActionAt: actionEntry?.createdAt ?? null,
+    lastFocus: focusEntry ? shortenClue(focusOf(focusEntry)) : "",
+    lastFocusAt: focusEntry?.createdAt ?? null,
+  };
+}
+
 function reportIntake(entry: CaseEntry, t: ReportTranslate): string[] {
   if (entry.kind === "socratic") {
     const lines = ["", `**${t("cbt.cases.report.input")}**`, "", entry.thought];
