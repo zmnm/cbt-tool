@@ -48,23 +48,47 @@ type RecognitionConstructor = new () => RecognitionLike;
 type UseSpeechRecognitionOptions = {
   /** 识别语言，默认简体中文 */
   lang?: string;
+  /** 覆盖默认的中文错误提示；未提供的键回落到中文。 */
+  messages?: Partial<SpeechRecognitionMessages>;
   /** 每得到一段最终识别结果时回调（已 trim） */
   onFinal: (text: string) => void;
   /** 无法启动或识别出错时回调，用于展示友好提示 */
   onError?: (message: string) => void;
 };
 
-const ERROR_MESSAGES: Record<string, string> = {
-  "not-allowed": "麦克风权限被拒绝。请在浏览器的站点设置中允许麦克风后重试。",
-  "service-not-allowed":
-    "浏览器未允许使用语音识别服务，请检查系统或浏览器权限，或改用 Chrome / Edge / Safari。",
-  "audio-capture": "没有检测到可用的麦克风，请检查设备连接后重试。",
-  network: "语音识别需要联网，请检查网络后重试。",
-  "language-not-supported": "当前浏览器不支持中文语音识别，请改用文字输入。",
+export type SpeechRecognitionMessages = {
+  notAllowed: string;
+  serviceNotAllowed: string;
+  audioCapture: string;
+  network: string;
+  languageNotSupported: string;
+  fallback: string;
+  unsupported: string;
+  stopped: string;
+  startFailed: string;
 };
 
-const UNSUPPORTED_MESSAGE =
-  "当前浏览器不支持语音输入。建议使用 Chrome、Edge 或 Safari（需 HTTPS 或 localhost），也可以直接手动输入文字。";
+const DEFAULT_MESSAGES: SpeechRecognitionMessages = {
+  notAllowed: "麦克风权限被拒绝。请在浏览器的站点设置中允许麦克风后重试。",
+  serviceNotAllowed:
+    "浏览器未允许使用语音识别服务，请检查系统或浏览器权限，或改用 Chrome / Edge / Safari。",
+  audioCapture: "没有检测到可用的麦克风，请检查设备连接后重试。",
+  network: "语音识别需要联网，请检查网络后重试。",
+  languageNotSupported: "当前浏览器不支持所选语言的语音识别，请改用文字输入。",
+  fallback: "语音识别出错，请稍后重试或改用文字输入。",
+  unsupported:
+    "当前浏览器不支持语音输入。建议使用 Chrome、Edge 或 Safari（需 HTTPS 或 localhost），也可以直接手动输入文字。",
+  stopped: "语音识别已停止，请重新点击「语音输入」继续。",
+  startFailed: "无法启动语音输入，请检查麦克风权限后重试。",
+};
+
+const ERROR_KEYS: Record<string, keyof SpeechRecognitionMessages> = {
+  "not-allowed": "notAllowed",
+  "service-not-allowed": "serviceNotAllowed",
+  "audio-capture": "audioCapture",
+  network: "network",
+  "language-not-supported": "languageNotSupported",
+};
 
 function getRecognitionConstructor(): RecognitionConstructor | null {
   if (typeof window === "undefined") return null;
@@ -77,6 +101,7 @@ function getRecognitionConstructor(): RecognitionConstructor | null {
 
 export function useSpeechRecognition({
   lang = "zh-CN",
+  messages,
   onFinal,
   onError,
 }: UseSpeechRecognitionOptions) {
@@ -88,6 +113,14 @@ export function useSpeechRecognition({
   const restartTimerRef = useRef<number | null>(null);
   const onFinalRef = useRef(onFinal);
   const onErrorRef = useRef(onError);
+  const messagesRef = useRef<SpeechRecognitionMessages>({
+    ...DEFAULT_MESSAGES,
+    ...messages,
+  });
+
+  useEffect(() => {
+    messagesRef.current = { ...DEFAULT_MESSAGES, ...messages };
+  }, [messages]);
 
   useEffect(() => {
     onFinalRef.current = onFinal;
@@ -120,7 +153,7 @@ export function useSpeechRecognition({
 
     const Recognition = getRecognitionConstructor();
     if (!Recognition) {
-      onErrorRef.current?.(UNSUPPORTED_MESSAGE);
+      onErrorRef.current?.(messagesRef.current.unsupported);
       return;
     }
 
@@ -173,7 +206,7 @@ export function useSpeechRecognition({
           restartTimerRef.current = null;
         }
         onErrorRef.current?.(
-          ERROR_MESSAGES[event.error] ?? "语音识别出错，请稍后重试或改用文字输入。",
+          messagesRef.current[ERROR_KEYS[event.error] ?? "fallback"],
         );
       };
 
@@ -194,7 +227,7 @@ export function useSpeechRecognition({
           } catch {
             shouldListenRef.current = false;
             setListening(false);
-            onErrorRef.current?.("语音识别已停止，请重新点击「语音输入」继续。");
+            onErrorRef.current?.(messagesRef.current.stopped);
           }
         }, 260);
       };
@@ -203,6 +236,7 @@ export function useSpeechRecognition({
     }
 
     try {
+      recognition.lang = lang;
       recognition.start();
       setListening(true);
     } catch (error) {
@@ -212,7 +246,7 @@ export function useSpeechRecognition({
       }
       shouldListenRef.current = false;
       setListening(false);
-      onErrorRef.current?.("无法启动语音输入，请检查麦克风权限后重试。");
+      onErrorRef.current?.(messagesRef.current.startFailed);
     }
   }, [lang]);
 

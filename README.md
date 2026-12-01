@@ -1,17 +1,19 @@
 # CBT 认知概念化助手 · 温柔再抚育
 
-面向心理咨询师 / 受训治疗师的移动端优先小工具，包含两个独立模式：
+面向心理咨询师 / 受训治疗师的移动端优先小工具，包含两个独立模式，支持 **中文 / 日本語 / English** 三语界面与 AI 输出：
 
-- **专业 CBT 分析**（`/`）：输入脱敏后的来访者主诉，生成结构化的 **Beck 认知概念化**（触发事件 → 自动思维 → 认知扭曲 → 中间信念 → 核心信念 → 干预策略）。
-- **温柔再抚育模式**（`/reparenting`）：以理想父母般的稳定与无条件接纳，先接住情绪，再温和引导觉察自动思维与核心信念，最后给一个毫无压力的自我照顾小建议。
+- **专业 CBT 分析**（`/`，日语 `/jp`，英语 `/en`）：输入脱敏后的来访者主诉，生成结构化的 **Beck 认知概念化**（触发事件 → 自动思维 → 认知扭曲 → 中间信念 → 核心信念 → 干预策略）。
+- **温柔再抚育模式**（`/reparenting`，日语 `/jp/reparenting`，英语 `/en/reparenting`）：以理想父母般的稳定与无条件接纳，先接住情绪，再温和引导觉察自动思维与核心信念，最后给一个毫无压力的自我照顾小建议。
 
 ## 功能
 
 - 顶部双标签导航，在两种模式之间一键切换，手机端与桌面端自适应
+- 顶部右侧地球胶囊一键切换 **中 / 日 / EN**：界面文案、校验提示、语音识别与朗读语言、AI 回复语言同步切换，选择保存在 LocalStorage
+- `/jp`、`/en`（含 `/jp/reparenting`、`/en/reparenting`）为语言专属入口，直接访问即进入对应语言；切换语言时 URL 前缀同步更新
 - 单手握持优化的移动端界面，桌面端亦有完整布局
 - CBT 模式支持「结构化引导 / 自由口述」两种输入，草稿分别保留
 - 再抚育模式为温暖治愈系独立界面，草稿同样只保存在本机
-- 支持浏览器原生中文语音输入（Chrome / Edge / Safari，需 HTTPS 或 localhost），识别结果自动追加到当前输入框
+- 支持浏览器原生语音输入（Chrome / Edge / Safari，需 HTTPS 或 localhost），识别语言跟随界面语言，结果自动追加到当前输入框
 - 访问密码保护：前端弹窗输入，服务端用常量时间比较校验
 - 密码、草稿、历史记录只保存在浏览器 LocalStorage，不上传服务器
 - 大模型返回 JSON 经过 `normalizeAnalysis()` 容错归一化，服务端与客户端共用同一套逻辑
@@ -51,9 +53,10 @@ npx tsc --noEmit  # 类型检查
 
 `POST /api/analyze`
 
-- 请求头：`x-access-password: <ACCESS_PASSWORD>`
-- 请求体：`{ "complaint": "10-4000 字的脱敏材料", "mode": "cbt | reparenting" }`
+- 请求头：`x-access-password: <ACCESS_PASSWORD>`；可选 `x-response-lang: zh | ja | en`（用于 400/401 等错误的本地化）
+- 请求体：`{ "complaint": "10-4000 字的脱敏材料", "mode": "cbt | reparenting", "lang": "zh | ja | en" }`
   - `mode` 可省略，默认 `cbt`；未知值也按 `cbt` 处理，保持旧客户端兼容。
+  - `lang` 可省略，默认 `zh`；`ja-JP`、`en-US`、`jp` 等写法会被归一化，未知值回落到 `zh`。
 - 成功响应：
   - CBT：`{ "mode": "cbt", "result": AnalysisResult }`
   - 再抚育：`{ "mode": "reparenting", "result": { "warm_greeting": string, "unconditional_soothing": string, "gentle_socratic_questions": string[], "tiny_self_care": string } }`
@@ -61,14 +64,20 @@ npx tsc --noEmit  # 类型检查
 
 `POST /api/socratic`
 
-- 请求头：`x-access-password: <ACCESS_PASSWORD>`
-- 请求体：`{ "thought": "2-500 字的自动思维 NAT", "context": "可选背景情境，≤1200 字" }`
+- 请求头：`x-access-password: <ACCESS_PASSWORD>`；可选 `x-response-lang: zh | ja | en`
+- 请求体：`{ "thought": "2-500 字的自动思维 NAT", "context": "可选背景情境，≤1200 字", "lang": "zh | ja | en" }`
 - 成功响应：`{ "result": { "downward_arrow_chain": DownwardArrowStep[], "socratic_questions_and_feedback": SocraticQuestion[], "balanced_thought": string, "recommended_coping": string[] } }`
   - `downward_arrow_chain`：3-4 步，每步含 `layer`（层级）、`content`（该层想法/信念）、`question`（继续向下追问）。
   - `socratic_questions_and_feedback`：4-5 组，每组含 `dimension`（提问维度）、`question`（可直接说出口的话术）、`guided_feedback`（预期认知松动与理性视角）。
   - `balanced_thought`：一句客观、有力量的理性替代思维。
   - `recommended_coping`：2-3 条认知与行为层面的应对策略。
 - 该接口只处理单句自动思维，不读写主分析结果；深挖记录当前仅存在于页面内存中，关闭页面后不会保留。
+
+`POST /api/reparenting-chat`
+
+- 请求头：`x-access-password: <ACCESS_PASSWORD>`；可选 `x-response-lang: zh | ja | en`
+- 请求体：`{ "messages": [{ "role": "user | assistant", "content": "..." }], "lang": "zh | ja | en" }`
+- 成功响应：`{ "reply": string }`，回复语言由 `lang` 控制。
 
 状态码约定：
 
@@ -81,6 +90,8 @@ npx tsc --noEmit  # 类型检查
 | 502 | 模型服务调用失败（鉴权、超时、返回内容无法解析等） |
 
 模型返回的 JSON 解析失败或字段为空时，接口会返回 502 并在 `error` 中给出可读原因，前端不会因此崩溃。`/api/socratic` 的返回值还会经过 `normalizeSocratic()` 容错归一化，兼容字段名漂移与字符串数组。
+
+错误文案同样支持三语：请求体解析前用 `x-response-lang` 判断，解析后用请求体 `lang`；两者都缺失时回落到简体中文。
 
 ## 隐私与部署
 

@@ -3,6 +3,8 @@
  * 客户端用于存储与渲染，服务端再用 sanitizeAssistantReply() 做最后兜底。
  */
 
+import type { ResponseLang } from "./language";
+
 export type ReparentingChatRole = "user" | "assistant";
 
 export type ReparentingChatMessage = {
@@ -31,7 +33,7 @@ export const REPARENTING_CHAT_LIMITS = {
   maxReplySentences: 3,
 } as const;
 
-/** 模型偶尔会漏出专业术语；在不改变语义的前提下换成日常口语。 */
+/** 模型偶尔会漏出专业术语；在不改变语义的前提下换成日常口语（仅中文回复适用）。 */
 const TERM_REPLACEMENTS: Array<[RegExp, string]> = [
   [/自动化思维|自动思维/g, "心里那句话"],
   [/核心信念/g, "心里最深的那个想法"],
@@ -62,6 +64,7 @@ function trimToLimit(text: string, max: number): string {
     slice.lastIndexOf("。"),
     slice.lastIndexOf("！"),
     slice.lastIndexOf("？"),
+    slice.lastIndexOf("."),
     slice.lastIndexOf("!"),
     slice.lastIndexOf("?"),
     slice.lastIndexOf("…"),
@@ -81,19 +84,22 @@ function trimToLimit(text: string, max: number): string {
 /**
  * 把模型回复清洗成 1-3 句、最多 60 字的微信短消息。
  * 正常情况下模型会遵守提示词，这里只处理偶发的列表化、术语或超长输出。
+ * 术语替换只对简体中文生效，避免日文 / 英文回复里被塞进中文词。
  */
-export function sanitizeAssistantReply(raw: string): string {
+export function sanitizeAssistantReply(raw: string, lang: ResponseLang = "zh"): string {
   let text = compactText(raw);
   if (!text) return "";
 
-  for (const [pattern, replacement] of TERM_REPLACEMENTS) {
-    text = text.replace(pattern, replacement);
+  if (lang === "zh") {
+    for (const [pattern, replacement] of TERM_REPLACEMENTS) {
+      text = text.replace(pattern, replacement);
+    }
   }
 
   text = text.replace(/^["“”'‘’「」]+|["“”'‘’「」]+$/g, "").trim();
   if (!text) return "";
 
-  const sentences = text.match(/[^。！？!?…]+[。！？!?…]?/g) ?? [text];
+  const sentences = text.match(/[^.。！？!?…]+[.。！？!?…]?/g) ?? [text];
   const picked: string[] = [];
   let length = 0;
 
@@ -111,8 +117,11 @@ export function sanitizeAssistantReply(raw: string): string {
     length += sentence.length;
   }
 
+  // 英文句子之间需要保留空格，中日文直接相连即可。
+  const joiner = lang === "en" ? " " : "";
+
   return trimToLimit(
-    picked.join("") || text,
+    picked.join(joiner) || text,
     REPARENTING_CHAT_LIMITS.maxReplyLength,
   );
 }

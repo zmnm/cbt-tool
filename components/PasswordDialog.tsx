@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { EyeIcon, EyeOffIcon, KeyIcon, ShieldLockIcon } from "./icons";
+import { useLanguage } from "@/lib/i18n";
 
 type PasswordDialogProps = {
   open: boolean;
@@ -20,6 +21,7 @@ export default function PasswordDialog({
   onCancel,
   onSubmit,
 }: PasswordDialogProps) {
+  const { t } = useLanguage();
   const [value, setValue] = useState(initialPassword);
   const [visible, setVisible] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -64,15 +66,15 @@ export default function PasswordDialog({
           id="password-dialog-title"
           className="mt-4 text-center text-lg font-semibold text-slate-900"
         >
-          请输入访问密码
+          {t("password.title")}
         </h2>
         <p className="mt-1.5 text-center text-[13px] leading-5 text-slate-500">
-          密码用于防止链接泄露后被他人盗用额度，仅保存在本机浏览器。
+          {t("password.description")}
         </p>
 
         <form onSubmit={handleSubmit} className="mt-5">
           <label htmlFor="access-password" className="sr-only">
-            访问密码
+            {t("password.label")}
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
@@ -85,13 +87,13 @@ export default function PasswordDialog({
               value={value}
               onChange={(event) => setValue(event.target.value)}
               autoComplete="current-password"
-              placeholder="请输入管理员提供的密码"
+              placeholder={t("password.placeholder")}
               className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-11 text-base text-slate-900 outline-none transition focus:border-teal-400 focus:bg-white focus:ring-4 focus:ring-teal-500/10"
             />
             <button
               type="button"
               onClick={() => setVisible((current) => !current)}
-              aria-label={visible ? "隐藏密码" : "显示密码"}
+              aria-label={visible ? t("password.hide") : t("password.show")}
               className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
             >
               {visible ? <EyeOffIcon className="h-4.5 w-4.5" /> : <EyeIcon className="h-4.5 w-4.5" />}
@@ -109,7 +111,7 @@ export default function PasswordDialog({
             disabled={!value.trim()}
             className="mt-5 flex h-12 w-full items-center justify-center rounded-xl bg-teal-600 text-[15px] font-semibold text-white shadow-lg shadow-teal-600/25 transition hover:bg-teal-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/30 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
           >
-            进入工具
+            {t("password.submit")}
           </button>
 
           {dismissible ? (
@@ -118,13 +120,13 @@ export default function PasswordDialog({
               onClick={onCancel}
               className="mt-2.5 h-10 w-full rounded-xl text-sm font-medium text-slate-500 transition hover:bg-slate-50 hover:text-slate-700"
             >
-              取消
+              {t("password.cancel")}
             </button>
           ) : null}
         </form>
 
         <p className="mt-4 border-t border-slate-100 pt-3 text-center text-[11px] leading-4 text-slate-400">
-          本工具仅用于心理教育与督导辅助，不替代专业诊断与治疗。
+          {t("password.footnote")}
         </p>
       </div>
     </div>

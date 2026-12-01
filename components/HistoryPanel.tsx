@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { ArrowRightIcon, CloseIcon, HistoryIcon, TrashIcon } from "./icons";
 import { formatDateTime, type HistoryEntry } from "@/lib/types";
+import { useLanguage } from "@/lib/i18n";
+import { HISTORY_LIMIT } from "@/lib/storage";
 
 type HistoryPanelProps = {
   open: boolean;
@@ -21,6 +23,7 @@ export default function HistoryPanel({
   onDelete,
   onClear,
 }: HistoryPanelProps) {
+  const { t } = useLanguage();
   const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => {
@@ -38,7 +41,7 @@ export default function HistoryPanel({
     <div className="fixed inset-0 z-[65]" role="dialog" aria-modal="true" aria-labelledby="history-title">
       <button
         type="button"
-        aria-label="关闭历史记录"
+        aria-label={t("cbt.history.backdropAria")}
         onClick={onClose}
         className="animate-fade-in absolute inset-0 h-full w-full cursor-default bg-slate-900/40 backdrop-blur-[2px]"
       />
@@ -51,17 +54,17 @@ export default function HistoryPanel({
             </span>
             <div>
               <h2 id="history-title" className="text-[15px] font-semibold text-slate-900">
-                历史记录
+                {t("cbt.history.title")}
               </h2>
               <p className="text-[11px] leading-4 text-slate-400">
-                仅保存在本机浏览器 · 最多保留 20 条
+                {t("cbt.history.subtitle", { limit: HISTORY_LIMIT })}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="关闭"
+            aria-label={t("cbt.history.closeAria")}
             className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
           >
             <CloseIcon className="h-4.5 w-4.5" />
@@ -72,8 +75,8 @@ export default function HistoryPanel({
           {entries.length === 0 ? (
             <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 text-center">
               <HistoryIcon className="h-8 w-8 text-slate-300" />
-              <p className="text-sm text-slate-500">还没有历史记录</p>
-              <p className="text-xs text-slate-400">完成一次分析后会自动保存在这里</p>
+              <p className="text-sm text-slate-500">{t("cbt.history.empty")}</p>
+              <p className="text-xs text-slate-400">{t("cbt.history.emptyHint")}</p>
             </div>
           ) : (
             <ul className="space-y-2.5">
@@ -94,14 +97,14 @@ export default function HistoryPanel({
                       {entry.complaint}
                     </p>
                     <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-teal-700">
-                      查看概念化
+                      {t("cbt.history.view")}
                       <ArrowRightIcon className="h-3.5 w-3.5" />
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onDelete(entry.id)}
-                    aria-label="删除这条记录"
+                    aria-label={t("cbt.history.deleteAria")}
                     className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-lg text-slate-300 transition hover:bg-rose-50 hover:text-rose-500"
                   >
                     <TrashIcon className="h-4 w-4" />
@@ -124,14 +127,14 @@ export default function HistoryPanel({
                   }}
                   className="h-10 flex-1 rounded-xl bg-rose-600 text-sm font-semibold text-white transition hover:bg-rose-700"
                 >
-                  确认清空全部
+                  {t("cbt.history.confirmClear")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmClear(false)}
                   className="h-10 flex-1 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
                 >
-                  取消
+                  {t("cbt.history.cancel")}
                 </button>
               </div>
             ) : (
@@ -140,7 +143,7 @@ export default function HistoryPanel({
                 onClick={() => setConfirmClear(true)}
                 className="h-10 w-full rounded-xl text-sm font-medium text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
               >
-                清空全部历史
+                {t("cbt.history.clearAll")}
               </button>
             )}
           </div>

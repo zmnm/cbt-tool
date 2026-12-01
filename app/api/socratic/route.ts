@@ -2,6 +2,12 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
 import {
+  buildJsonLanguageDirective,
+  buildLanguageReminder,
+  readResponseLang,
+} from "@/lib/language";
+import { apiErrorMessage, readRequestLanguage } from "@/lib/apiErrors";
+import {
   MAX_CONTEXT_LENGTH,
   MAX_THOUGHT_LENGTH,
   MIN_THOUGHT_LENGTH,
@@ -92,30 +98,42 @@ function readString(
 }
 
 export async function POST(request: Request) {
+  const headerLang = readRequestLanguage(request);
   const expectedPassword = process.env.ACCESS_PASSWORD;
   if (!expectedPassword) {
     return NextResponse.json(
-      { error: "服务端未配置 ACCESS_PASSWORD，已拒绝本次请求。" },
+      { error: apiErrorMessage(headerLang, "missingAccessPassword") },
       { status: 500 },
     );
   }
 
   const providedPassword = request.headers.get("x-access-password") ?? "";
   if (!providedPassword || !safeEqual(providedPassword, expectedPassword)) {
-    return NextResponse.json({ error: "访问密码错误，请重新输入。" }, { status: 401 });
+    return NextResponse.json(
+      { error: apiErrorMessage(headerLang, "invalidPassword") },
+      { status: 401 },
+    );
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "请求格式错误，请提交 JSON 数据。" }, { status: 400 });
+    return NextResponse.json(
+      { error: apiErrorMessage(headerLang, "invalidJson") },
+      { status: 400 },
+    );
   }
 
   const record =
     body && typeof body === "object" && !Array.isArray(body)
       ? (body as Record<string, unknown>)
       : {};
+
+  // 输出语言：请求体 lang 优先，其次 x-response-lang；未知值回落到简体中文。
+  const lang = readResponseLang(
+    record.lang ?? request.headers.get("x-response-lang"),
+  );
 
   const thought = readString(record, [
     "thought",
@@ -127,21 +145,33 @@ export async function POST(request: Request) {
 
   if (thought.length < MIN_THOUGHT_LENGTH) {
     return NextResponse.json(
-      { error: `请至少填写 ${MIN_THOUGHT_LENGTH} 个字的具体自动思维后再深挖。` },
+      {
+        error: apiErrorMessage(lang, "thoughtRequired", {
+          min: MIN_THOUGHT_LENGTH,
+        }),
+      },
       { status: 400 },
     );
   }
 
   if (thought.length > MAX_THOUGHT_LENGTH) {
     return NextResponse.json(
-      { error: `自动思维过长，请精简到 ${MAX_THOUGHT_LENGTH} 字以内。` },
+      {
+        error: apiErrorMessage(lang, "thoughtTooLong", {
+          max: MAX_THOUGHT_LENGTH,
+        }),
+      },
       { status: 400 },
     );
   }
 
   if (context.length > MAX_CONTEXT_LENGTH) {
     return NextResponse.json(
-      { error: `背景情境过长，请精简到 ${MAX_CONTEXT_LENGTH} 字以内。` },
+      {
+        error: apiErrorMessage(lang, "contextTooLong", {
+          max: MAX_CONTEXT_LENGTH,
+        }),
+      },
       { status: 400 },
     );
   }
@@ -152,12 +182,17 @@ export async function POST(request: Request) {
 
   if (!apiKey || !model) {
     return NextResponse.json(
-      { error: "服务端未配置 OPENAI_API_KEY 或 MODEL_NAME，请联系管理员检查 .env.local。" },
+      { error: apiErrorMessage(lang, "modelEnvMissing") },
       { status: 500 },
     );
   }
 
   const client = new OpenAI({ apiKey, baseURL, timeout: 90_000, maxRetries: 1 });
+
+  // 语言强约束必须放在 System Prompt 最顶部，且 JSON key 保持英文、只本地化 value。
+  const systemPrompt = `${buildJsonLanguageDirective(lang)}\n\n${SOCRATIC_SYSTEM_PROMPT}`;
+
+  const languageReminder = buildLanguageReminder(lang);
 
   const userPrompt = `请针对下面这一句自动思维做一次独立的箭头向下 + 苏格拉底式深挖。
 
@@ -167,14 +202,14 @@ ${thought}
 背景情境：
 ${context || "（未提供，请仅基于这句自动思维做假设性推演，不要补写事实。）"}
 
-只处理这一句，不要重写整体概念化。`;
+只处理这一句，不要重写整体概念化。${languageReminder ? `\n\n${languageReminder}` : ""}`;
 
   const requestCompletion = (jsonMode: boolean) =>
     client.chat.completions.create({
       model,
       temperature: 0.4,
       messages: [
-        { role: "system", content: SOCRATIC_SYSTEM_PROMPT },
+        { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
       ...(jsonMode ? { response_format: { type: "json_object" as const } } : {}),
@@ -200,7 +235,7 @@ ${context || "（未提供，请仅基于这句自动思维做假设性推演，
     const content = completion.choices[0]?.message?.content ?? "";
     if (!content.trim()) {
       return NextResponse.json(
-        { error: "模型未返回深挖内容，请稍后重试或更换模型。" },
+        { error: apiErrorMessage(lang, "emptySocraticResponse") },
         { status: 502 },
       );
     }
@@ -211,7 +246,7 @@ ${context || "（未提供，请仅基于这句自动思维做假设性推演，
     } catch {
       console.error("[socratic] 模型返回内容无法解析为 JSON:", content.slice(0, 500));
       return NextResponse.json(
-        { error: "模型返回的 JSON 无法解析，请重试一次或更换模型。" },
+        { error: apiErrorMessage(lang, "invalidModelJson") },
         { status: 502 },
       );
     }
@@ -219,7 +254,7 @@ ${context || "（未提供，请仅基于这句自动思维做假设性推演，
     const result = normalizeSocratic(parsed);
     if (isSocraticEmpty(result)) {
       return NextResponse.json(
-        { error: "模型返回的深挖内容为空，请换一种更具体的自动思维后重试。" },
+        { error: apiErrorMessage(lang, "emptySocraticResult") },
         { status: 502 },
       );
     }
@@ -228,20 +263,20 @@ ${context || "（未提供，请仅基于这句自动思维做假设性推演，
   } catch (error) {
     console.error("[socratic] 调用模型失败:", error);
 
-    let friendly = "模型服务暂时不可用，请稍后重试。";
+    let friendly = apiErrorMessage(lang, "modelUnavailable");
     if (error instanceof OpenAI.APIConnectionTimeoutError) {
-      friendly = "模型响应超时，请稍后重试或精简自动思维。";
+      friendly = apiErrorMessage(lang, "socraticTimeout");
     } else if (error instanceof OpenAI.APIConnectionError) {
-      friendly = "无法连接模型服务，请检查 OPENAI_BASE_URL 与网络。";
+      friendly = apiErrorMessage(lang, "modelConnection");
     } else if (error instanceof OpenAI.APIError) {
       if (error.status === 401 || error.status === 403) {
-        friendly = "模型服务鉴权失败，请检查 OPENAI_API_KEY 与 OPENAI_BASE_URL 配置。";
+        friendly = apiErrorMessage(lang, "modelAuth");
       } else if (error.status === 404) {
-        friendly = `模型「${model}」或接口地址不可用，请检查 MODEL_NAME 与 OPENAI_BASE_URL。`;
+        friendly = apiErrorMessage(lang, "modelNotFound", { model: model ?? "" });
       } else if (error.status === 429) {
-        friendly = "模型服务额度不足或请求过于频繁，请稍后重试。";
+        friendly = apiErrorMessage(lang, "modelQuota");
       } else if (error.status && error.status >= 500) {
-        friendly = "模型服务端异常，请稍后重试。";
+        friendly = apiErrorMessage(lang, "modelServerError");
       }
     }
 

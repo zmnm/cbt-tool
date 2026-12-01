@@ -2,6 +2,7 @@
 
 import { CheckIcon, CopyIcon } from "./icons";
 import { formatDateTime, type AnalysisResult } from "@/lib/types";
+import { useLanguage } from "@/lib/i18n";
 
 type ResultViewProps = {
   result: AnalysisResult;
@@ -46,18 +47,26 @@ export default function ResultView({
   onCopy,
   onDeepDive,
 }: ResultViewProps) {
+  const { t, language } = useLanguage();
+  const countUnit = (key: string, count: number) =>
+    language === "en" ? `${count}` : t(key, { count });
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-600">
-            Cognitive Conceptualization
+            {t("cbt.result.kicker")}
           </p>
           <h2 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
-            结构化认知概念化
+            {t("cbt.result.title")}
           </h2>
           {createdAt ? (
-            <p className="mt-1 text-xs text-slate-400">生成于 {formatDateTime(createdAt)}</p>
+            <p className="mt-1 text-xs text-slate-400">
+              {t("cbt.result.generatedAt", {
+                time: formatDateTime(createdAt),
+              })}
+            </p>
           ) : null}
         </div>
         <button
@@ -70,34 +79,42 @@ export default function ResultView({
           ) : (
             <CopyIcon className="h-4 w-4" />
           )}
-          {copiedAll ? "已复制" : "复制全部"}
+          {copiedAll ? t("cbt.result.copied") : t("cbt.result.copyAll")}
         </button>
       </div>
 
       {result.modelSummary ? (
         <section className="rounded-2xl border border-sky-200/70 bg-gradient-to-br from-sky-50 via-white to-teal-50/70 p-4 sm:p-5">
-          <CardHeader index="→" title="认知模型路径" hint="CBT 模型" />
+          <CardHeader
+            index="→"
+            title={t("cbt.result.modelPath")}
+            hint={t("cbt.result.modelHint")}
+          />
           <p className="mt-2 text-sm leading-7 text-slate-700">{result.modelSummary}</p>
         </section>
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:col-span-2 sm:p-5">
-          <CardHeader index="01" title="触发事件" hint="情境线索" />
+          <CardHeader
+            index="01"
+            title={t("cbt.result.trigger")}
+            hint={t("cbt.result.triggerHint")}
+          />
           {result.triggerEvent ? (
             <p className="mt-2 text-sm leading-7 text-slate-700">{result.triggerEvent}</p>
           ) : (
-            <EmptyHint text="未识别到明确的触发事件，可在主诉中补充时间、地点、人物与具体事件。" />
+            <EmptyHint text={t("cbt.result.triggerEmpty")} />
           )}
         </section>
 
         <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
           <CardHeader
             index="02"
-            title="自动思维"
+            title={t("cbt.result.thoughts")}
             hint={
               result.automaticThoughts.length > 0
-                ? `${result.automaticThoughts.length} 条`
+                ? countUnit("cbt.result.thoughtCount", result.automaticThoughts.length)
                 : undefined
             }
           />
@@ -119,7 +136,7 @@ export default function ResultView({
                         onClick={() => onDeepDive(thought)}
                         className="shrink-0 whitespace-nowrap rounded-lg border border-teal-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-teal-700 shadow-sm transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/30"
                       >
-                        🎯 深挖此思维
+                        {t("cbt.result.deepDive")}
                       </button>
                     ) : null}
                   </div>
@@ -127,17 +144,17 @@ export default function ResultView({
               ))}
             </ul>
           ) : (
-            <EmptyHint text="未识别到自动思维。" />
+            <EmptyHint text={t("cbt.result.thoughtsEmpty")} />
           )}
         </section>
 
         <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
           <CardHeader
             index="03"
-            title="认知扭曲"
+            title={t("cbt.result.distortions")}
             hint={
               result.cognitiveDistortions.length > 0
-                ? `${result.cognitiveDistortions.length} 项`
+                ? countUnit("cbt.result.distortionCount", result.cognitiveDistortions.length)
                 : undefined
             }
           />
@@ -161,19 +178,23 @@ export default function ResultView({
               })}
             </ul>
           ) : (
-            <EmptyHint text="未识别到典型认知扭曲。" />
+            <EmptyHint text={t("cbt.result.distortionsEmpty")} />
           )}
         </section>
       </div>
 
       <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
-        <CardHeader index="04" title="中间信念" hint="规则 / 态度 / 假设" />
+        <CardHeader
+          index="04"
+          title={t("cbt.result.intermediate")}
+          hint={t("cbt.result.intermediateHint")}
+        />
         {result.intermediateBeliefs ? (
           <p className="mt-2 whitespace-pre-line text-sm leading-7 text-slate-700">
             {result.intermediateBeliefs}
           </p>
         ) : (
-          <EmptyHint text="未识别到中间信念。" />
+          <EmptyHint text={t("cbt.result.intermediateEmpty")} />
         )}
       </section>
 
@@ -187,9 +208,9 @@ export default function ResultView({
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/15 text-[11px] font-bold text-teal-50">
               05
             </span>
-            <h3 className="text-sm font-semibold text-white">核心信念</h3>
+            <h3 className="text-sm font-semibold text-white">{t("cbt.result.core")}</h3>
             <span className="ml-auto rounded-full bg-amber-300/90 px-2 py-0.5 text-[10px] font-bold tracking-wide text-teal-950">
-              重点关注
+              {t("cbt.result.coreFocus")}
             </span>
           </div>
 
@@ -209,12 +230,12 @@ export default function ResultView({
             </ul>
           ) : (
             <p className="mt-3 rounded-xl border border-dashed border-white/25 px-3 py-2.5 text-xs leading-5 text-teal-100/80">
-              尚未形成明确的核心信念，可继续使用向下箭头技术向下探索。
+              {t("cbt.result.coreEmpty")}
             </p>
           )}
 
           <p className="mt-3 text-[11px] leading-5 text-teal-100/70">
-            核心信念常以「我……」「他人……」「世界……」的绝对化陈述出现，是长程干预的核心靶点。
+            {t("cbt.result.coreHint")}
           </p>
         </div>
       </section>
@@ -224,9 +245,9 @@ export default function ResultView({
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-teal-600/10 text-[11px] font-bold text-teal-700">
             06
           </span>
-          <h3 className="text-sm font-semibold text-slate-900">治疗策略</h3>
+          <h3 className="text-sm font-semibold text-slate-900">{t("cbt.result.strategies")}</h3>
           <span className="ml-auto rounded-full bg-teal-600 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white">
-            干预建议
+            {t("cbt.result.strategiesBadge")}
           </span>
         </div>
 
@@ -244,7 +265,9 @@ export default function ResultView({
                   <div className="min-w-0">
                     <h4 className="text-sm font-semibold text-slate-900">{item.name}</h4>
                     {item.goal ? (
-                      <p className="mt-0.5 text-xs leading-5 text-slate-500">目标：{item.goal}</p>
+                      <p className="mt-0.5 text-xs leading-5 text-slate-500">
+                        {t("cbt.result.goal", { goal: item.goal })}
+                      </p>
                     ) : null}
                   </div>
                 </div>
@@ -266,7 +289,7 @@ export default function ResultView({
                 {item.questions.length > 0 ? (
                   <div className="mt-3 space-y-2">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-700/80">
-                      提问示例
+                      {t("cbt.result.questions")}
                     </p>
                     {item.questions.map((question, questionIndex) => (
                       <div
@@ -278,8 +301,10 @@ export default function ResultView({
                         </p>
                         <button
                           type="button"
-                          onClick={() => onCopy(question, "已复制该提问")}
-                          aria-label="复制这句提问"
+                          onClick={() =>
+                            onCopy(question, t("cbt.result.copyQuestionToast"))
+                          }
+                          aria-label={t("cbt.result.copyQuestionAria")}
                           className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-teal-600/70 transition hover:bg-white hover:text-teal-800"
                         >
                           <CopyIcon className="h-3.5 w-3.5" />
@@ -292,11 +317,11 @@ export default function ResultView({
             ))}
           </ol>
         ) : (
-          <EmptyHint text="未生成干预策略，请补充情绪、行为与信念相关信息后重试。" />
+          <EmptyHint text={t("cbt.result.strategiesEmpty")} />
         )}
 
         <p className="mt-3 text-[11px] leading-5 text-teal-800/60">
-          以上为基于描述生成的假设性概念化，需在会谈中与来访者共同验证与修正。
+          {t("cbt.result.footnote")}
         </p>
       </section>
     </div>

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import AppNav from "@/components/AppNav";
+import { LanguageProvider } from "@/lib/i18n";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -25,8 +26,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="zh-CN" className="h-full antialiased">
       <body className="flex min-h-full flex-col bg-slate-50">
-        <AppNav />
-        {children}
+        <LanguageProvider>
+          <AppNav />
+          {children}
+        </LanguageProvider>
       </body>
     </html>
   );

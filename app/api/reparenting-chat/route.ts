@@ -2,6 +2,12 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
 import {
+  buildLanguageReminder,
+  buildTextLanguageDirective,
+  readResponseLang,
+} from "@/lib/language";
+import { apiErrorMessage, readRequestLanguage } from "@/lib/apiErrors";
+import {
   REPARENTING_CHAT_LIMITS as LIMITS,
   isReparentingChatRole,
   sanitizeAssistantReply,
@@ -37,25 +43,49 @@ function readMessages(value: unknown): ReparentingChatTurn[] | null {
 }
 
 export async function POST(request: Request) {
+  const headerLang = readRequestLanguage(request);
   const expected = process.env.ACCESS_PASSWORD;
-  if (!expected) return fail("服务端未配置 ACCESS_PASSWORD。", 500);
+  if (!expected) {
+    return fail(apiErrorMessage(headerLang, "missingAccessPassword"), 500);
+  }
 
   const provided = request.headers.get("x-access-password") ?? "";
-  if (!provided || !safeEqual(provided, expected)) return fail("访问密码错误，请重新输入。", 401);
+  if (!provided || !safeEqual(provided, expected)) {
+    return fail(apiErrorMessage(headerLang, "invalidPassword"), 401);
+  }
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return fail("请求格式错误，请提交 JSON 数据。", 400);
+    return fail(apiErrorMessage(headerLang, "invalidJson"), 400);
   }
-  const messages = readMessages((body as { messages?: unknown } | null)?.messages);
+  const record =
+    body && typeof body === "object" && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : {};
+
+  // 输出语言：请求体 lang 优先，其次 x-response-lang；未知值回落到简体中文。
+  const lang = readResponseLang(
+    record.lang ?? request.headers.get("x-response-lang"),
+  );
+
+  const messages = readMessages(record.messages);
   if (!messages || messages[messages.length - 1]?.role !== "user") {
-    return fail("请先说说你想说的话。", 400);
+    return fail(apiErrorMessage(lang, "chatEmpty"), 400);
   }
+
+  // 语言强约束放在 System Prompt 最顶部，末尾再补一句提醒，避免长对话跑偏。
+  const systemPrompt = [
+    buildTextLanguageDirective(lang),
+    SYSTEM_PROMPT,
+    buildLanguageReminder(lang, "text"),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 
   const apiKey = process.env.OPENAI_API_KEY;
   const model = process.env.MODEL_NAME?.trim();
-  if (!apiKey || !model) return fail("服务端未配置模型服务。", 500);
+  if (!apiKey || !model) return fail(apiErrorMessage(lang, "modelNotConfigured"), 500);
 
   try {
     const client = new OpenAI({
@@ -68,12 +98,17 @@ export async function POST(request: Request) {
       model,
       temperature: 0.85,
       max_tokens: 160,
-      messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
+      messages: [{ role: "system", content: systemPrompt }, ...messages],
     });
-    const reply = sanitizeAssistantReply(completion.choices[0]?.message?.content ?? "");
-    return reply ? NextResponse.json({ reply }) : fail("这次没有收到回复，再试一次好吗？", 502);
+    const reply = sanitizeAssistantReply(
+      completion.choices[0]?.message?.content ?? "",
+      lang,
+    );
+    return reply
+      ? NextResponse.json({ reply })
+      : fail(apiErrorMessage(lang, "reparentingEmptyReply"), 502);
   } catch (error) {
     console.error("[reparenting-chat] 调用模型失败:", error);
-    return fail("刚刚没接住你的话，再试一次好吗？", 502);
+    return fail(apiErrorMessage(lang, "reparentingFailed"), 502);
   }
 }
