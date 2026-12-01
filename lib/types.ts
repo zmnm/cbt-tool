@@ -26,6 +26,8 @@ export type AnalysisResult = {
   intermediateBeliefs: string;
   /** 核心信念：关于自我 / 他人 / 世界 */
   coreBeliefs: string[];
+  /** 历史溯源：过去经历 / 童年印记与当下核心信念的联结；未填写则为空 */
+  historicalLink: string;
   /** 认知模型路径总结 */
   modelSummary: string;
   /** 维持痛苦的行为恶性循环（短期缓解 → 长期代价） */
@@ -49,6 +51,7 @@ export const EMPTY_RESULT: AnalysisResult = {
   cognitiveDistortions: [],
   intermediateBeliefs: "",
   coreBeliefs: [],
+  historicalLink: "",
   modelSummary: "",
   behaviorCycle: "",
   behaviorChangeSuggestions: [],
@@ -214,6 +217,12 @@ export function normalizeAnalysis(raw: unknown): AnalysisResult {
       data.intermediateBeliefs ?? data.intermediateBelief ?? data.beliefs,
     ),
     coreBeliefs: toTextList(data.coreBeliefs ?? data.coreBelief, BELIEF_KEYS),
+    historicalLink: asText(
+      data.historicalLink ??
+        data.historicalContext ??
+        data.pastContextLink ??
+        data.childhoodLink,
+    ),
     modelSummary: asText(data.modelSummary ?? data.summary ?? data.path),
     behaviorCycle: asText(
       data.behaviorCycle ??
@@ -241,6 +250,7 @@ export function isResultEmpty(result: AnalysisResult): boolean {
     result.cognitiveDistortions.length === 0 &&
     !result.intermediateBeliefs &&
     result.coreBeliefs.length === 0 &&
+    !result.historicalLink &&
     !result.modelSummary &&
     !result.behaviorCycle &&
     result.behaviorChangeSuggestions.length === 0 &&
@@ -295,6 +305,10 @@ export function buildAnalysisText(
     result.coreBeliefs.forEach((item) => lines.push(`- ${item}`));
   } else {
     lines.push("（未识别）");
+  }
+
+  if (result.historicalLink) {
+    lines.push("", "【历史溯源（童年印记）】", result.historicalLink);
   }
 
   lines.push("", "【认知模型路径】", result.modelSummary || "（未识别）");

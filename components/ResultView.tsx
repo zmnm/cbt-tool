@@ -283,10 +283,23 @@ export default function ResultView({
         </div>
       </section>
 
+      {result.historicalLink ? (
+        <section className="rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50 via-white to-sky-50/60 p-4 shadow-sm sm:p-5">
+          <CardHeader
+            index="06"
+            title={t("cbt.result.historicalLink")}
+            hint={t("cbt.result.historicalLinkHint")}
+          />
+          <p className="mt-2 whitespace-pre-line text-sm leading-7 text-slate-700">
+            {result.historicalLink}
+          </p>
+        </section>
+      ) : null}
+
       <section className="rounded-2xl border border-teal-200/80 bg-teal-50/40 p-4 shadow-sm sm:p-5">
         <div className="flex items-center gap-2">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-teal-600/10 text-[11px] font-bold text-teal-700">
-            06
+            {result.historicalLink ? "07" : "06"}
           </span>
           <h3 className="text-sm font-semibold text-slate-900">{t("cbt.result.strategies")}</h3>
           <span className="ml-auto rounded-full bg-teal-600 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white">

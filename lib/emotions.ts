@@ -8,6 +8,7 @@ export const EMOTION_TAG_IDS = [
   "wronged",
   "anger",
   "helplessness",
+  "shame",
 ] as const;
 
 export type EmotionTagId = (typeof EMOTION_TAG_IDS)[number];

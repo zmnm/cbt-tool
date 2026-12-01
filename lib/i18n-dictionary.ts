@@ -35,6 +35,70 @@ const zh = {
     init: "正在初始化工作区…",
     title: "CBT 认知概念化助手",
     subtitle: "督导师视角 · 结构化概念化 · 数据仅存本机",
+    sessionFlow: {
+      title: "CBT 会谈流程",
+      aria: "CBT 完整会谈流程向导",
+      stagesAria: "CBT 会谈的五个阶段",
+      stageLabel: "阶段",
+      close: "收起阶段提示",
+      objective: "本阶段核心目标",
+      scripts: "可直接参考的开场 / 过渡话术",
+      copy: "复制这句",
+      copied: "已复制",
+      copyFailed: "复制失败",
+      stages: {
+        checkIn: {
+          name: "破冰与评估",
+          short: "破冰",
+          focus: "情绪核对 · 安全感建立",
+          goal: "先建立安全感并核对当下情绪，让来访者感到被理解、愿意继续深入。",
+          prompts: [
+            "今天过来路上还顺利吗？如果给此刻的情绪打个 0 到 100 的分，大概是多少？",
+            "开始之前想先确认一下：今天我们怎样合作，会让你觉得更安全、更自在？",
+          ],
+        },
+        agenda: {
+          name: "议程设置",
+          short: "议程",
+          focus: "聚焦一个具体困扰",
+          goal: "从多个困扰中聚焦今天最想解决的一个具体问题，并明确今天谈完希望带走什么。",
+          prompts: [
+            "今天时间有限，如果只选一个最想在今天处理的具体困扰，你会选哪一个？",
+            "这个问题谈到什么程度，你会觉得今天这次谈话是值得的？",
+          ],
+        },
+        formulation: {
+          name: "概念化与深挖",
+          short: "概念",
+          focus: "情景-想法-情绪-行为 · 核心信念",
+          goal: "把情景、想法、情绪、身体反应和行为串起来，并一起形成关于核心信念的假设。",
+          prompts: [
+            "那一刻，你脑海里最先冒出来的那句话是什么？尽量用当时的原话。",
+            "如果这个想法是真的，它说明你是一个怎样的人，或者这个世界是怎样的？",
+          ],
+        },
+        intervention: {
+          name: "认知松动与干预",
+          short: "干预",
+          focus: "苏格拉底提问 · 替代视角",
+          goal: "用苏格拉底提问和替代视角，帮助来访者把自动思维当作假设而不是事实来检验。",
+          prompts: [
+            "如果这个想法 100% 是真的，支持它的证据有哪些？有没有一些细节说明它可能不完全是事实？",
+            "如果是你很信任的朋友遇到同样的情况、有同样的想法，你会怎么对他说？",
+          ],
+        },
+        homework: {
+          name: "家庭作业与总结",
+          short: "作业",
+          focus: "行为实验 · 带走收获",
+          goal: "一起设计一个可执行的行为实验，并确认今天带走的收获和下次会谈前的约定。",
+          prompts: [
+            "下次会谈前，有没有一个很小、可以试着做的行动？你打算什么时候、在哪里、做多久？",
+            "今天聊下来，你最想带走的一个收获是什么？如果用一句话说，会是什么？",
+          ],
+        },
+      },
+    },
     historyLabel: "历史",
     password: "密码",
     passwordAria: "设置访问密码",
@@ -57,11 +121,11 @@ const zh = {
     speechPrivacy:
       "语音识别由浏览器提供，音频可能上传至浏览器厂商服务器；敏感内容建议手动输入。",
     situationLabel: "触发情景",
-    situationHint: "发生了什么",
+    situationHint: "时间、地点、谁说了 / 做了什么",
     situationPlaceholder:
       "如：上周四上午部门周会，我汇报到一半，看到领导皱眉、同事低头看手机。",
     thoughtsLabel: "自动思维",
-    thoughtsHint: "脑海里闪过的念头",
+    thoughtsHint: "那一瞬间最害怕或最确信的一句话",
     thoughtsPlaceholder: "如：我又搞砸了／他们一定觉得我很水／下次肯定被优化。",
     emotionsLabel: "情绪与身体反应",
     emotionsHint: "点选情绪 · 拖动强度 · 写身体感受",
@@ -72,24 +136,34 @@ const zh = {
       wronged: "委屈",
       anger: "愤怒",
       helplessness: "无力",
+      shame: "羞耻",
     },
     intensityLabel: "情绪强度",
     intensityHint: "0 = 轻微波动，100 = 强烈到难以承受",
     intensityValue: "{value} / 100",
     intensityLow: "0 轻微",
     intensityHigh: "100 极强",
-    intensityHighHint: ">80：AI 会先安抚情绪，再做认知工作",
+    intensityHighHint: "≥80：AI 会先安抚情绪，再做认知工作",
     bodyLabel: "身体感受",
     bodyHint: "身体哪里在反应",
     bodyPlaceholder: "如：手心出汗、心跳加快、肩颈发紧、胃部发紧、连续失眠。",
-    behaviorsLabel: "行为反应",
-    behaviorsHint: "当时或事后做了什么",
+    behaviorsLabel: "行为反应（当时 / 事后）",
+    behaviorsHint: "逃避、讨好、发脾气还是反复确认？",
     behaviorsPlaceholder:
-      "如：草草结束汇报；会后反复回看聊天记录；回避在群里发言；周末反复改 PPT。",
+      "如：会上草草结束汇报；会后反复回看聊天记录、反复确认措辞；不敢表达不同意见，先讨好对方；回家后对家人发脾气。",
+    pastContext: {
+      toggle: "补充深层背景（选填：过去类似经历 / 童年印记）",
+      label: "深层背景",
+      added: "已补充",
+      hint: "这种熟悉的感觉让你想起了以前（或小时候）的哪件事？当时身边重要的人是怎么对待你的？",
+      placeholder:
+        "选填。例如：小学时一次考试没考好，被父亲当众说「你怎么这么没用」……",
+    },
     freeLabel: "自由口述",
     freePlaceholder:
       "直接粘贴杂乱的对话记录、语音转写或口语流水账即可，无需整理。例如：唉我也不知道从哪说起，就是上周开会的时候……（模型会先剥离噪音，再提炼情境、自动思维与信念）",
-    guidedHint: "按五因素填写，不确定的项可留空，模型会标注「待澄清」",
+    guidedHint:
+      "按四步填写，覆盖情境、想法、情绪与身体、行为五类信息；不确定的项可留空，模型会标注「待澄清」",
     freeHint: "无需整理，越具体越好：情境、原话、情绪强度、身体感受、行为",
     analyze: "开始 CBT 结构化分析",
     analyzing: "正在生成认知概念化…",
@@ -103,11 +177,14 @@ const zh = {
       bodyReactions: "手心出汗、心跳加快、肩颈发紧、连续失眠。",
       behaviors:
         "汇报草草结束；会后反复回看聊天记录，回避在群里发言；周末反复改 PPT。",
+      pastContext:
+        "小时候一次考试没考好，父亲当众说「你怎么这么没用」，和这次汇报前的感觉很像。",
       complaint: `来访者，女，29 岁，互联网公司产品经理（已脱敏）。近三个月反复失眠、心悸，担心自己在周会上汇报时「说错话被看穿能力不行」。
 情境：上周四部门周会，汇报到一半看到领导皱眉、同事低头看手机。
 自动思维：「我又搞砸了」「他们一定觉得我很水」「下次一定会被优化」。
 情绪：焦虑 85 分，羞耻 70 分；身体：手心出汗、心跳加快、肩颈发紧。
-行为：匆匆结束汇报，会后反复回看聊天记录，回避在群里发言，周末反复改 PPT。`,
+行为：匆匆结束汇报，会后反复回看聊天记录，回避在群里发言，周末反复改 PPT。
+深层背景：小时候一次考试没考好，父亲当众说「你怎么这么没用」，和这次汇报前的感觉很像。`,
     },
     complaintSections: {
       situation: "触发情景（发生了什么）",
@@ -116,7 +193,8 @@ const zh = {
       emotionTags: "情绪标签",
       intensity: "情绪强度",
       body: "身体感受",
-      behaviors: "行为反应（当时或事后做了什么）",
+      behaviors: "行为反应（当时或事后怎么应对的）",
+      pastContext: "深层背景（过去类似经历 / 童年印记）",
     },
     errors: {
       minGuided:
@@ -188,13 +266,15 @@ const zh = {
       coreEmpty: "尚未形成明确的核心信念，可继续使用向下箭头技术向下探索。",
       coreHint:
         "核心信念常以「我……」「他人……」「世界……」的绝对化陈述出现，是长程干预的核心靶点。",
-      strategies: "治疗策略",
+      historicalLink: "历史溯源（童年印记）",
+      historicalLinkHint: "旧创伤如何在当下被触发",
+      strategies: "下一步行动指南",
       strategiesBadge: "干预建议",
       goal: "目标：{goal}",
       questions: "提问示例",
       copyQuestionToast: "已复制该提问",
       copyQuestionAria: "复制这句提问",
-      strategiesEmpty: "未生成干预策略，请补充情绪、行为与信念相关信息后重试。",
+      strategiesEmpty: "未生成行动建议，请补充情绪、行为与信念相关信息后重试。",
       footnote: "以上为基于描述生成的假设性概念化，需在会谈中与来访者共同验证与修正。",
     },
     socratic: {
@@ -350,6 +430,70 @@ const ja: Dictionary = {
     title: "CBT 認知概念化アシスタント",
     subtitle:
       "スーパーバイザーの視点 · 構造化された概念化 · データは端末内のみ",
+    sessionFlow: {
+      title: "CBT セッションの流れ",
+      aria: "CBT セッション全体の流れガイド",
+      stagesAria: "CBT セッションの 5 つの段階",
+      stageLabel: "段階",
+      close: "この段階のヒントを閉じる",
+      objective: "この段階の目的",
+      scripts: "そのまま使える導入・つなぎの言葉",
+      copy: "この言葉をコピー",
+      copied: "コピーしました",
+      copyFailed: "コピー失敗",
+      stages: {
+        checkIn: {
+          name: "導入とアセスメント",
+          short: "導入",
+          focus: "感情の確認 · 安心感の形成",
+          goal: "安心して話せる関係を築きながら、今のお気持ちと状態を丁寧に確認する。",
+          prompts: [
+            "本日はお越しいただきありがとうございます。ここまでいらっしゃるのは、いかがでしたか。今のお気持ちは、0〜100 で表すとどのくらいでしょうか。",
+            "始める前に一つ確認させてください。今日はどのように進めると、少し安心して話していただけますか。",
+          ],
+        },
+        agenda: {
+          name: "アジェンダ設定",
+          short: "議題",
+          focus: "一つの困りごとに焦点を当てる",
+          goal: "いくつかある困りごとの中から、今日いちばん扱いたい具体的なテーマを一つに絞り、今日のゴールを共有する。",
+          prompts: [
+            "今日はお時間が限られていますので、その中で「今日ここで扱えれば一番よかった」と思えることを一つ選ぶとすれば、どれでしょうか。",
+            "そのテーマについて、今日の終わりにどんな状態になっていたら「話してよかった」と感じられそうでしょうか。",
+          ],
+        },
+        formulation: {
+          name: "概念化と深掘り",
+          short: "概念",
+          focus: "場面・思考・感情・行動 · 核心信念",
+          goal: "場面、自動思考、感情、身体反応、行動をつなげて整理し、根底にある信念の仮説を一緒に立てる。",
+          prompts: [
+            "そのとき、頭の中に最初に浮かんだ言葉は何でしたか。できれば、そのときの言葉のまま教えてください。",
+            "もしその考えが本当だとしたら、それはあなた自身について、あるいは世の中について、どんなことを意味しそうでしょうか。",
+          ],
+        },
+        intervention: {
+          name: "認知の柔軟化と介入",
+          short: "認知",
+          focus: "ソクラテス式質問 · 別の視点",
+          goal: "ソクラテス式の問いかけと別の視点を通して、自動思考を絶対的な事実ではなく仮説として検討する。",
+          prompts: [
+            "その考えが 100％ 正しいとしたら、それを支える根拠にはどんなものがありますか。逆に、少し違うかもしれないと思える材料はありますか。",
+            "もし、信頼している友人が同じ状況で同じ考えを持っていたら、その方にどのような声をかけますか。",
+          ],
+        },
+        homework: {
+          name: "ホームワークとまとめ",
+          short: "宿題",
+          focus: "行動実験 · 持ち帰る気づき",
+          goal: "無理なく試せる行動実験を一緒に具体化し、今日持ち帰る気づきと次回までの約束を確認する。",
+          prompts: [
+            "次回までに、ほんの少し試せそうな行動を一つ挙げるとしたら、何ができそうでしょうか。いつ、どこで、どのくらいの時間なら無理なくできそうですか。",
+            "今日の話し合いを通して、一番持ち帰りたい気づきは何でしょうか。それを一言で表すと、どうなりますか。",
+          ],
+        },
+      },
+    },
     historyLabel: "履歴",
     password: "パスワード",
     passwordAria: "アクセスパスワードを設定",
@@ -373,11 +517,11 @@ const ja: Dictionary = {
     speechPrivacy:
       "音声認識はブラウザの機能です。音声がブラウザ提供元のサーバーに送られる場合があります。繊細な内容は手入力をおすすめします。",
     situationLabel: "きっかけの場面",
-    situationHint: "何が起きたか",
+    situationHint: "いつ・どこで・誰が何を言った／したか",
     situationPlaceholder:
       "例：先週木曜の朝の部門会議で、報告の途中に上司が眉をひそめ、同僚がスマホを見始めた。",
     thoughtsLabel: "自動思考",
-    thoughtsHint: "頭に浮かんだ思い",
+    thoughtsHint: "その瞬間、いちばん怖かった／確信した一言",
     thoughtsPlaceholder:
       "例：また失敗した／きっと仕事ができないと思われた／次はクビになるに違いない。",
     emotionsLabel: "感情と身体の反応",
@@ -389,6 +533,7 @@ const ja: Dictionary = {
       wronged: "つらさ",
       anger: "怒り",
       helplessness: "無力感",
+      shame: "恥",
     },
     intensityLabel: "感情の強さ",
     intensityHint: "0 = わずかな揺らぎ、100 = 耐えがたいほど強い",
@@ -396,19 +541,27 @@ const ja: Dictionary = {
     intensityLow: "0 わずか",
     intensityHigh: "100 非常に強い",
     intensityHighHint:
-      "80 を超える場合：AI はまず感情を落ち着かせ、その後で認知に取り組みます",
+      "80 以上：AI はまず感情を落ち着かせ、その後で認知に取り組みます",
     bodyLabel: "身体の感覚",
     bodyHint: "身体のどこに反応が出ているか",
     bodyPlaceholder: "例：手汗、動悸、肩こり、胃の締めつけ、不眠。",
-    behaviorsLabel: "行動反応",
-    behaviorsHint: "その時、または後で何をしたか",
+    behaviorsLabel: "行動反応（その時 / 後で）",
+    behaviorsHint: "回避・迎合・怒り・確認の繰り返し？",
     behaviorsPlaceholder:
-      "例：報告を早々に切り上げた。会議後にチャットを何度も見返した。グループでの発言を避けた。週末に資料を何度も直した。",
+      "例：会議では報告を早々に切り上げた。会議後にチャットを何度も見返し、言葉を何度も確認した。反対意見を言えず相手に合わせた。家に帰って家族に怒鳴った。",
+    pastContext: {
+      toggle: "深層背景を追加（任意：過去の似た体験・幼少期の記憶）",
+      label: "深層背景",
+      added: "入力済み",
+      hint: "この懐かしい感覚は、以前（または子どもの頃）のどんな出来事を思い出させますか。そのとき、身近な大切な人はあなたにどう接していましたか。",
+      placeholder:
+        "任意。例：小学生のとき、テストの点数が悪くて父に「お前は本当に役立たずだ」と皆の前で言われた……",
+    },
     freeLabel: "自由入力",
     freePlaceholder:
       "整っていない会話ログや音声の文字起こしをそのまま貼り付けてください。例：えっと、どこから話せばいいか…先週の会議のときに……（モデルが雑音を除き、場面・自動思考・信念を整理します）",
     guidedHint:
-      "5 つの要素に沿って入力してください。不明な項目は空欄で構いません（モデルが「要確認」と表示します）",
+      "4 つのステップに沿って入力してください（場面・思考・感情と身体・行動の 5 要素をカバー）。不明な項目は空欄で構いません（モデルが「要確認」と表示します）",
     freeHint:
       "整理は不要です。場面・実際の言葉・感情の強さ・身体感覚・行動を具体的に",
     analyze: "CBT の構造化分析を開始",
@@ -426,11 +579,14 @@ const ja: Dictionary = {
       bodyReactions: "手汗、動悸、肩こり、不眠が続く。",
       behaviors:
         "報告を早々に切り上げ、会議後にチャットを何度も見返し、グループでの発言を避け、週末は資料を繰り返し修正した。",
+      pastContext:
+        "小学生のとき、テストの点数が悪くて父に「お前は本当に役立たずだ」と皆の前で言われた。今回の報告前の感覚とよく似ている。",
       complaint: `クライエント：女性、29 歳、IT 企業のプロダクトマネージャー（匿名化済み）。この 3 か月、不眠と動悸が続き、会議での報告中に「言い間違えて能力の低さを見抜かれる」のではないかと心配している。
 場面：先週木曜の部門会議で、報告の途中に上司が眉をひそめ、同僚がスマホを見始めた。
 自動思考：「また失敗した」「きっと仕事ができないと思われた」「次はクビになるに違いない」。
 感情：不安 85 点、恥 70 点。身体：手汗、動悸、肩こり。
-行動：報告を早々に切り上げ、会議後にチャットを何度も見返し、グループでの発言を避け、週末は資料を繰り返し修正した。`,
+行動：報告を早々に切り上げ、会議後にチャットを何度も見返し、グループでの発言を避け、週末は資料を繰り返し修正した。
+深層背景：小学生のとき、テストの点数が悪くて父に「お前は本当に役立たずだ」と皆の前で言われた。今回の報告前の感覚とよく似ている。`,
     },
     complaintSections: {
       situation: "きっかけの場面（何が起きたか）",
@@ -439,7 +595,8 @@ const ja: Dictionary = {
       emotionTags: "感情タグ",
       intensity: "感情の強さ",
       body: "身体の感覚",
-      behaviors: "行動反応（その時・後で何をしたか）",
+      behaviors: "行動反応（その時・後でどう対処したか）",
+      pastContext: "深層背景（過去の似た体験・幼少期の記憶）",
     },
     errors: {
       minGuided:
@@ -523,14 +680,16 @@ const ja: Dictionary = {
         "明確な核心信念はまだ見えていません。ダウンアロー法でさらに掘り下げられます。",
       coreHint:
         "核心信念は「私は……」「人は……」「世界は……」といった絶対的な言い方で現れ、長期介入の中心になります。",
-      strategies: "治療戦略",
+      historicalLink: "歴史のつながり（幼少期の記憶）",
+      historicalLinkHint: "過去の傷が今どう重なるか",
+      strategies: "次のステップガイド",
       strategiesBadge: "介入の提案",
       goal: "目標：{goal}",
       questions: "質問例",
       copyQuestionToast: "この質問をコピーしました",
       copyQuestionAria: "この質問をコピー",
       strategiesEmpty:
-        "介入戦略が生成されませんでした。感情・行動・信念の情報を補足してからお試しください。",
+        "次のステップガイドが生成されませんでした。感情・行動・信念の情報を補足してからお試しください。",
       footnote:
         "以上は記述に基づく仮説的な概念化です。面接でクライエントと一緒に検証・修正してください。",
     },
@@ -714,6 +873,70 @@ const en: Dictionary = {
     title: "CBT Cognitive Conceptualization Assistant",
     subtitle:
       "Supervisor lens · Structured conceptualization · Data stays on this device",
+    sessionFlow: {
+      title: "CBT Session Flow",
+      aria: "CBT full-session flow guide",
+      stagesAria: "The five stages of a CBT session",
+      stageLabel: "Stage",
+      close: "Close stage tips",
+      objective: "Core goal for this stage",
+      scripts: "Opening / transition phrases you can use",
+      copy: "Copy this phrase",
+      copied: "Copied",
+      copyFailed: "Copy failed",
+      stages: {
+        checkIn: {
+          name: "Rapport & assessment",
+          short: "Rapport",
+          focus: "Emotion check-in · Safety first",
+          goal: "Build safety and check in on the client's emotion so they feel understood and ready to go deeper.",
+          prompts: [
+            "Thank you for coming in today. If you rated how you feel right now from 0 to 100, what would you say?",
+            "Before we begin, how can we work together today so you feel safer and more comfortable?",
+          ],
+        },
+        agenda: {
+          name: "Agenda setting",
+          short: "Agenda",
+          focus: "Focus on one specific concern",
+          goal: "Focus on the one concern the client most wants to address today and agree on what would make the session worthwhile.",
+          prompts: [
+            "We have limited time today. If you could focus on just one specific concern, which one matters most?",
+            "What would make today's conversation feel worthwhile by the end?",
+          ],
+        },
+        formulation: {
+          name: "Conceptualization & deepening",
+          short: "Concept",
+          focus: "Situation · Thought · Emotion · Behavior · Core belief",
+          goal: "Link the situation, thoughts, emotions, body reactions, and behavior, then form a hypothesis about the underlying core belief.",
+          prompts: [
+            "What was the first thought that went through your mind? If you can, use the exact words from that moment.",
+            "If that thought were true, what would it say about you or about how the world works?",
+          ],
+        },
+        intervention: {
+          name: "Cognitive flexibility & intervention",
+          short: "Reframe",
+          focus: "Socratic questions · Alternative perspectives",
+          goal: "Use Socratic questions and alternative perspectives to examine the automatic thought as a hypothesis, not a fact.",
+          prompts: [
+            "If that thought were 100% true, what evidence supports it? Is there anything that suggests it might not be fully true?",
+            "If a trusted friend had the same thought in this situation, what would you say to them?",
+          ],
+        },
+        homework: {
+          name: "Homework & wrap-up",
+          short: "Wrap-up",
+          focus: "Behavioral experiment · Takeaway",
+          goal: "Co-design a feasible behavioral experiment and confirm the takeaway and next steps.",
+          prompts: [
+            "Before our next session, is there one small action you could try? When, where, and for how long?",
+            "What is the one takeaway you most want to carry with you? If you had to say it in one sentence, what would it be?",
+          ],
+        },
+      },
+    },
     historyLabel: "History",
     password: "Password",
     passwordAria: "Set access password",
@@ -736,11 +959,11 @@ const en: Dictionary = {
     speechPrivacy:
       "Speech recognition is provided by your browser; audio may be sent to the browser vendor's servers. Type sensitive content manually.",
     situationLabel: "Triggering situation",
-    situationHint: "What happened",
+    situationHint: "Time, place, who said or did what",
     situationPlaceholder:
       "e.g. At last Thursday's team meeting, halfway through my report the manager frowned and a colleague started scrolling on their phone.",
     thoughtsLabel: "Automatic thoughts",
-    thoughtsHint: "What flashed through your mind",
+    thoughtsHint: "The thought you feared or believed most in that moment",
     thoughtsPlaceholder:
       "e.g. I messed up again / They must think I'm incompetent / I'll be let go next time.",
     emotionsLabel: "Emotions and body reactions",
@@ -752,26 +975,35 @@ const en: Dictionary = {
       wronged: "Wronged",
       anger: "Anger",
       helplessness: "Helplessness",
+      shame: "Shame",
     },
     intensityLabel: "Emotion intensity",
     intensityHint: "0 = a mild flutter, 100 = unbearable",
     intensityValue: "{value} / 100",
     intensityLow: "0 Mild",
     intensityHigh: "100 Intense",
-    intensityHighHint: ">80: AI soothes first, then works cognitively",
+    intensityHighHint: "80 or above: AI soothes first, then works cognitively",
     bodyLabel: "Body sensations",
     bodyHint: "Where the body reacts",
     bodyPlaceholder:
       "e.g. sweaty palms, racing heart, tight shoulders and neck, tight stomach, insomnia.",
-    behaviorsLabel: "Behavioral response",
-    behaviorsHint: "What you did then or afterwards",
+    behaviorsLabel: "Behavioral response (then / afterwards)",
+    behaviorsHint: "Avoiding, pleasing, lashing out, or repeatedly checking?",
     behaviorsPlaceholder:
-      "e.g. Ended the report abruptly; reread the chat history repeatedly; avoided speaking in the group chat; kept revising the slides over the weekend.",
+      "e.g. Ended the report abruptly; reread the chat history and rechecked wording repeatedly; avoided disagreeing and tried to please others; lashed out at family at home.",
+    pastContext: {
+      toggle: "Add Deeper Context (Optional: Past Memories)",
+      label: "Deeper context",
+      added: "Added",
+      hint: "What earlier experience (or childhood memory) does this familiar feeling remind you of? How did the important people around you treat you then?",
+      placeholder:
+        "Optional. e.g. In primary school I did poorly on a test and my father said in front of everyone, “You're useless.”…",
+    },
     freeLabel: "Free narration",
     freePlaceholder:
       "Paste a messy conversation log or speech transcript as-is; no need to tidy it. For example: Hmm, I don't know where to start… last week in the meeting… (the model will strip the noise first, then extract the situation, automatic thoughts, and beliefs)",
     guidedHint:
-      "Fill in the five factors; leave unknowns blank and the model will mark them as “to be clarified”",
+      "Fill in the four steps covering the five factors (situation, thoughts, emotions and body, behavior); leave unknowns blank and the model will mark them as “to be clarified”",
     freeHint:
       "No need to organize: be specific about the situation, exact words, intensity, body sensations, and behavior",
     analyze: "Start CBT analysis",
@@ -790,11 +1022,14 @@ const en: Dictionary = {
         "Sweaty palms, racing heart, tight shoulders and neck, several sleepless nights.",
       behaviors:
         "Ended the report abruptly, reread the chat history repeatedly, avoided speaking in the group chat, and kept revising the slides over the weekend.",
+      pastContext:
+        "In primary school I did poorly on a test and my father said in front of everyone, “You're useless.” It feels very similar to how I feel before this report.",
       complaint: `Client, female, 29, product manager at an internet company (de-identified). For the past three months she has had recurring insomnia and palpitations, fearing that she will "say the wrong thing and reveal her incompetence" while presenting at meetings.
 Situation: At last Thursday's team meeting, halfway through her report the manager frowned and a colleague started scrolling on their phone.
 Automatic thoughts: "I messed up again", "They must think I'm incompetent", "I'll definitely be let go next time".
 Emotions: Anxiety 85, shame 70. Body: sweaty palms, racing heart, tight shoulders and neck.
-Behavior: Ended the report abruptly, reread the chat history repeatedly afterwards, avoided speaking in the group chat, and kept revising the slides over the weekend.`,
+Behavior: Ended the report abruptly, reread the chat history repeatedly afterwards, avoided speaking in the group chat, and kept revising the slides over the weekend.
+Deeper context: In primary school I did poorly on a test and my father said in front of everyone, “You're useless.” It feels very similar to how I feel before this report.`,
     },
     complaintSections: {
       situation: "Triggering situation (what happened)",
@@ -803,7 +1038,8 @@ Behavior: Ended the report abruptly, reread the chat history repeatedly afterwar
       emotionTags: "Emotion tags",
       intensity: "Emotion intensity",
       body: "Body sensations",
-      behaviors: "Behavioral response (what was done then or afterwards)",
+      behaviors: "Behavioral response (how it was handled then or afterwards)",
+      pastContext: "Deeper context (past similar experiences / childhood imprints)",
     },
     errors: {
       minGuided:
@@ -887,14 +1123,16 @@ Behavior: Ended the report abruptly, reread the chat history repeatedly afterwar
         "No clear core belief has formed yet. You can keep exploring with the downward arrow technique.",
       coreHint:
         "Core beliefs often appear as absolute statements such as “I am…”, “Others are…”, “The world is…”, and are a central target of longer-term work.",
-      strategies: "Treatment strategies",
+      historicalLink: "Historical link (childhood imprints)",
+      historicalLinkHint: "How an old wound echoes now",
+      strategies: "Next-step guide",
       strategiesBadge: "Intervention ideas",
       goal: "Goal: {goal}",
       questions: "Example questions",
       copyQuestionToast: "Question copied",
       copyQuestionAria: "Copy this question",
       strategiesEmpty:
-        "No intervention strategies were generated. Add information about emotions, behavior, and beliefs, then try again.",
+        "No next-step guidance was generated. Add information about emotions, behavior, and beliefs, then try again.",
       footnote:
         "This is a hypothetical conceptualization based on the description. Validate and revise it together with the client in session.",
     },

@@ -25,6 +25,8 @@ export type DraftInput = {
   intensity: number;
   bodyReactions: string;
   behaviors: string;
+  /** 可选的过去类似经历 / 童年印记，默认折叠。 */
+  pastContext: string;
   freeText: string;
 };
 
@@ -36,6 +38,7 @@ export const EMPTY_DRAFT: DraftInput = {
   intensity: DEFAULT_EMOTION_INTENSITY,
   bodyReactions: "",
   behaviors: "",
+  pastContext: "",
   freeText: "",
 };
 
@@ -124,6 +127,7 @@ export function readDraft(): DraftInput {
         // v2 草稿把情绪、身体与行为写在 reactions 里，先整体迁移到身体感受。
         bodyReactions: asDraftText(parsed.bodyReactions ?? parsed.reactions),
         behaviors: asDraftText(parsed.behaviors),
+        pastContext: asDraftText(parsed.pastContext),
         freeText: asDraftText(parsed.freeText),
       };
     } catch {
@@ -147,6 +151,7 @@ export function saveDraft(draft: DraftInput): void {
       draft.intensity !== DEFAULT_EMOTION_INTENSITY ||
       draft.bodyReactions.trim() ||
       draft.behaviors.trim() ||
+      draft.pastContext.trim() ||
       draft.freeText.trim(),
   );
 

@@ -5,6 +5,7 @@ import HistoryPanel from "@/components/HistoryPanel";
 import EmotionField from "@/components/EmotionField";
 import PasswordDialog from "@/components/PasswordDialog";
 import ResultView from "@/components/ResultView";
+import SessionFlow from "@/components/SessionFlow";
 import SocraticWorkbench from "@/components/SocraticWorkbench";
 import {
   AlertIcon,
@@ -21,6 +22,7 @@ import {
 } from "@/components/icons";
 import { useAccessPassword } from "@/hooks/useAccessPassword";
 import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
+import { copyToClipboard } from "@/lib/clipboard";
 import {
   DEFAULT_EMOTION_INTENSITY,
   EMOTION_INTENSITY_MAX,
@@ -52,7 +54,7 @@ type Toast = { id: number; message: string };
 
 type AnalyzePayload = { result?: unknown; error?: string };
 
-type GuidedFieldKey = "situation" | "thoughts" | "body" | "behaviors";
+type GuidedFieldKey = "situation" | "thoughts" | "body" | "behaviors" | "pastContext";
 type ActiveFieldKey = GuidedFieldKey | "free";
 
 type GuidedValues = {
@@ -60,6 +62,7 @@ type GuidedValues = {
   thoughts: string;
   bodyReactions: string;
   behaviors: string;
+  pastContext: string;
 };
 
 type GuidedSections = {
@@ -67,6 +70,7 @@ type GuidedSections = {
   thoughts: string;
   emotions: string;
   behaviors: string;
+  pastContext: string;
 };
 
 function composeGuidedComplaint(
@@ -79,6 +83,7 @@ function composeGuidedComplaint(
     [sections.thoughts, values.thoughts],
     [sections.emotions, emotionLines],
     [sections.behaviors, values.behaviors],
+    [sections.pastContext, values.pastContext],
   ];
 
   return groups
@@ -107,6 +112,7 @@ function countContentChars(
   values: GuidedValues,
 ): number {
   if (mode === "free") return freeText.trim().length;
+  // 进阶的 pastContext 不计入最小长度，避免只写背景就绕过必填内容。
   return [
     values.situation,
     values.thoughts,
@@ -128,24 +134,6 @@ function appendTranscript(
   return `${base}${needsSeparator ? separator : ""}${addition}`.slice(0, limit);
 }
 
-function fallbackCopy(text: string): boolean {
-  try {
-    const textarea = document.createElement("textarea");
-    textarea.value = text;
-    textarea.setAttribute("readonly", "");
-    textarea.style.position = "fixed";
-    textarea.style.top = "0";
-    textarea.style.opacity = "0";
-    document.body.appendChild(textarea);
-    textarea.select();
-    const ok = document.execCommand("copy");
-    document.body.removeChild(textarea);
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
 export default function CbtWorkspace() {
   const { language, t, speechLang } = useLanguage();
   const [hydrated, setHydrated] = useState(false);
@@ -165,6 +153,8 @@ export default function CbtWorkspace() {
   const [intensity, setIntensity] = useState(DEFAULT_EMOTION_INTENSITY);
   const [bodyReactions, setBodyReactions] = useState("");
   const [behaviors, setBehaviors] = useState("");
+  const [pastContext, setPastContext] = useState("");
+  const [pastContextOpen, setPastContextOpen] = useState(false);
   const [freeText, setFreeText] = useState("");
   const [activeField, setActiveField] = useState<ActiveFieldKey>("situation");
   const [loading, setLoading] = useState(false);
@@ -194,6 +184,7 @@ export default function CbtWorkspace() {
     setIntensity(draft.intensity);
     setBodyReactions(draft.bodyReactions);
     setBehaviors(draft.behaviors);
+    setPastContext(draft.pastContext);
     setFreeText(draft.freeText);
     setActiveField(draft.mode === "free" ? "free" : "situation");
     setHistory(readHistory());
@@ -212,6 +203,7 @@ export default function CbtWorkspace() {
         intensity,
         bodyReactions,
         behaviors,
+        pastContext,
         freeText,
       });
     }, 300);
@@ -224,6 +216,7 @@ export default function CbtWorkspace() {
     hydrated,
     inputMode,
     intensity,
+    pastContext,
     situation,
     thoughts,
   ]);
@@ -235,8 +228,8 @@ export default function CbtWorkspace() {
   }, [toast]);
 
   const guidedValues = useMemo<GuidedValues>(
-    () => ({ situation, thoughts, bodyReactions, behaviors }),
-    [behaviors, bodyReactions, situation, thoughts],
+    () => ({ situation, thoughts, bodyReactions, behaviors, pastContext }),
+    [behaviors, bodyReactions, pastContext, situation, thoughts],
   );
 
   const complaintSections = useMemo<GuidedSections>(
@@ -245,6 +238,7 @@ export default function CbtWorkspace() {
       thoughts: t("cbt.complaintSections.thoughts"),
       emotions: t("cbt.complaintSections.emotions"),
       behaviors: t("cbt.complaintSections.behaviors"),
+      pastContext: t("cbt.complaintSections.pastContext"),
     }),
     [t],
   );
@@ -255,6 +249,7 @@ export default function CbtWorkspace() {
       thoughts: t("cbt.thoughtsLabel"),
       body: t("cbt.bodyLabel"),
       behaviors: t("cbt.behaviorsLabel"),
+      pastContext: t("cbt.pastContext.label"),
       free: t("cbt.freeLabel"),
     }),
     [t],
@@ -320,9 +315,26 @@ export default function CbtWorkspace() {
         ? Boolean(freeText.trim())
         : contentChars > 0 ||
           emotionTags.length > 0 ||
-          intensity !== DEFAULT_EMOTION_INTENSITY,
-    [contentChars, emotionTags.length, freeText, inputMode, intensity],
+          intensity !== DEFAULT_EMOTION_INTENSITY ||
+          Boolean(pastContext.trim()),
+    [
+      contentChars,
+      emotionTags.length,
+      freeText,
+      inputMode,
+      intensity,
+      pastContext,
+    ],
   );
+
+  const pastContextCount = pastContext.trim().length;
+  const hasPastContext = pastContextCount > 0;
+
+  /** 只有情绪模块真的被使用过时才发送强度，避免默认 50 被误读为已评估。 */
+  const hasEmotionSignal =
+    emotionTags.length > 0 ||
+    Boolean(bodyReactions.trim()) ||
+    intensity !== DEFAULT_EMOTION_INTENSITY;
 
   const activeFieldLabel = fieldLabels[activeField];
 
@@ -361,6 +373,15 @@ export default function CbtWorkspace() {
         );
       } else if (activeField === "behaviors") {
         setBehaviors((previous) =>
+          appendTranscript(
+            previous,
+            cleaned,
+            GUIDED_FIELD_MAX_LENGTH,
+            speechSeparator,
+          ),
+        );
+      } else if (activeField === "pastContext") {
+        setPastContext((previous) =>
           appendTranscript(
             previous,
             cleaned,
@@ -425,16 +446,7 @@ export default function CbtWorkspace() {
         return false;
       }
 
-      let ok = false;
-      try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(text);
-          ok = true;
-        }
-      } catch {
-        ok = false;
-      }
-      if (!ok) ok = fallbackCopy(text);
+      const ok = await copyToClipboard(text);
 
       setToast({
         id: Date.now(),
@@ -489,6 +501,10 @@ export default function CbtWorkspace() {
           complaint: trimmed,
           mode: "cbt",
           lang: language,
+          emotionIntensity:
+            inputMode === "guided" && hasEmotionSignal ? intensity : null,
+          behaviors: inputMode === "guided" ? behaviors.trim() : "",
+          pastContext: inputMode === "guided" ? pastContext.trim() : "",
         }),
       });
 
@@ -544,13 +560,17 @@ export default function CbtWorkspace() {
       setLoading(false);
     }
   }, [
+    behaviors,
     complaint,
     contentChars,
+    hasEmotionSignal,
     inputMode,
+    intensity,
     invalidatePassword,
     language,
     openPasswordDialog,
     password,
+    pastContext,
     stopListening,
     t,
   ]);
@@ -579,10 +599,12 @@ export default function CbtWorkspace() {
     if (inputMode === "guided") {
       setSituation(t("cbt.example.situation"));
       setThoughts(t("cbt.example.thoughts"));
-      setEmotionTags(["anxiety", "wronged"]);
+      setEmotionTags(["anxiety", "wronged", "shame"]);
       setIntensity(85);
       setBodyReactions(t("cbt.example.bodyReactions"));
       setBehaviors(t("cbt.example.behaviors"));
+      setPastContext(t("cbt.example.pastContext"));
+      setPastContextOpen(true);
     } else {
       setFreeText(t("cbt.example.complaint"));
     }
@@ -596,6 +618,8 @@ export default function CbtWorkspace() {
     setIntensity(DEFAULT_EMOTION_INTENSITY);
     setBodyReactions("");
     setBehaviors("");
+    setPastContext("");
+    setPastContextOpen(false);
     setFreeText("");
     setActiveField(inputMode === "free" ? "free" : "situation");
     setResult(null);
@@ -610,6 +634,7 @@ export default function CbtWorkspace() {
       intensity: DEFAULT_EMOTION_INTENSITY,
       bodyReactions: "",
       behaviors: "",
+      pastContext: "",
       freeText: "",
     });
   }, [inputMode, stopListening]);
@@ -659,6 +684,13 @@ export default function CbtWorkspace() {
     [inputMode, stopListening],
   );
 
+  const handleTogglePastContext = useCallback(() => {
+    if (pastContextOpen && activeField === "pastContext") {
+      setActiveField("behaviors");
+    }
+    setPastContextOpen((open) => !open);
+  }, [activeField, pastContextOpen]);
+
   const handleSelectEntry = useCallback(
     (entry: HistoryEntry) => {
       stopListening();
@@ -670,6 +702,8 @@ export default function CbtWorkspace() {
       setIntensity(DEFAULT_EMOTION_INTENSITY);
       setBodyReactions("");
       setBehaviors("");
+      setPastContext("");
+      setPastContextOpen(false);
       setActiveField("free");
       setResult(entry.result);
       setResultCreatedAt(entry.createdAt);
@@ -746,8 +780,10 @@ export default function CbtWorkspace() {
           </div>
         </header>
 
-        <main className="mt-5 grid gap-5 pb-2 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
-          <div className="space-y-4">
+        <SessionFlow />
+
+        <main className="mt-5 grid grid-cols-1 gap-5 pb-2 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+          <div className="min-w-0 space-y-4">
             <div className="flex gap-2.5 rounded-2xl border border-amber-200/70 bg-amber-50/80 px-3.5 py-3 text-amber-900 shadow-sm">
               <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
               <p className="text-[12.5px] leading-5">
@@ -944,6 +980,83 @@ export default function CbtWorkspace() {
                       onFocus={() => setActiveField("behaviors")}
                       rows={3}
                     />
+
+                    <div className="pt-0.5">
+                      <button
+                        type="button"
+                        onClick={handleTogglePastContext}
+                        aria-expanded={pastContextOpen}
+                        aria-controls={
+                          pastContextOpen ? "guided-past-context" : undefined
+                        }
+                        className="flex w-full items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-transparent px-3 py-2.5 text-left text-[13.5px] font-medium leading-5 text-slate-500 transition hover:border-teal-300 hover:bg-white hover:text-teal-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/15"
+                      >
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[13px] font-bold leading-none transition-transform ${
+                            pastContextOpen
+                              ? "rotate-45 border-slate-300 bg-slate-100 text-slate-500"
+                              : "border-teal-200 bg-teal-50 text-teal-700"
+                          }`}
+                          aria-hidden
+                        >
+                          +
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          {t("cbt.pastContext.toggle")}
+                        </span>
+                        {hasPastContext ? (
+                          <span className="shrink-0 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700 ring-1 ring-teal-100">
+                            {t("cbt.pastContext.added")}
+                          </span>
+                        ) : null}
+                      </button>
+
+                      {pastContextOpen ? (
+                        <div
+                          id="guided-past-context"
+                          className="mt-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3 transition focus-within:border-teal-400 focus-within:bg-white focus-within:ring-4 focus-within:ring-teal-500/10"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <label
+                              htmlFor="guided-past-context-input"
+                              className="text-[13px] font-semibold text-slate-600"
+                            >
+                              {t("cbt.pastContext.label")}
+                            </label>
+                            <span
+                              className={`shrink-0 text-[10.5px] ${
+                                pastContextCount >
+                                GUIDED_FIELD_MAX_LENGTH - 120
+                                  ? "text-rose-500"
+                                  : "text-slate-400"
+                              }`}
+                            >
+                              {pastContextCount}/{GUIDED_FIELD_MAX_LENGTH}
+                            </span>
+                          </div>
+                          <p
+                            id="guided-past-context-hint"
+                            className="mt-1 text-[12px] leading-5 text-slate-500"
+                          >
+                            {t("cbt.pastContext.hint")}
+                          </p>
+                          <textarea
+                            id="guided-past-context-input"
+                            value={pastContext}
+                            onChange={(event) => {
+                              setError(null);
+                              setPastContext(event.target.value);
+                            }}
+                            onFocus={() => setActiveField("pastContext")}
+                            rows={3}
+                            maxLength={GUIDED_FIELD_MAX_LENGTH}
+                            placeholder={t("cbt.pastContext.placeholder")}
+                            aria-describedby="guided-past-context-hint"
+                            className="mt-2 w-full resize-y rounded-lg border border-slate-200 bg-white px-2.5 py-2.5 text-[15.5px] leading-7 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-400"
+                          />
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
                 ) : (
                   <div

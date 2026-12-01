@@ -31,7 +31,7 @@ export default function EmotionField({
   onFocus,
 }: EmotionFieldProps) {
   const { t } = useLanguage();
-  const isHigh = intensity > 80;
+  const isHigh = intensity >= 80;
   const bodyCount = body.trim().length;
 
   return (
