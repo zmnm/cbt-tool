@@ -1,4 +1,10 @@
 import {
+  DEFAULT_EMOTION_INTENSITY,
+  clampEmotionIntensity,
+  normalizeEmotionTags,
+  type EmotionTagId,
+} from "./emotions";
+import {
   REPARENTING_CHAT_LIMITS,
   type ReparentingChatMessage,
 } from "./reparentingChat";
@@ -6,11 +12,19 @@ import { type HistoryEntry, normalizeAnalysis } from "./types";
 
 export type InputMode = "guided" | "free";
 
+/**
+ * 结构化引导草稿：对应标准 CBT 五因素模型的四个输入模块。
+ * 旧版只有 situation / thoughts / reactions 三个字段；
+ * reactions 会在读取时迁移到 bodyReactions，避免用户草稿丢失。
+ */
 export type DraftInput = {
   mode: InputMode;
   situation: string;
   thoughts: string;
-  reactions: string;
+  emotionTags: EmotionTagId[];
+  intensity: number;
+  bodyReactions: string;
+  behaviors: string;
   freeText: string;
 };
 
@@ -18,7 +32,10 @@ export const EMPTY_DRAFT: DraftInput = {
   mode: "guided",
   situation: "",
   thoughts: "",
-  reactions: "",
+  emotionTags: [],
+  intensity: DEFAULT_EMOTION_INTENSITY,
+  bodyReactions: "",
+  behaviors: "",
   freeText: "",
 };
 
@@ -102,7 +119,11 @@ export function readDraft(): DraftInput {
         mode: parsed.mode === "free" ? "free" : "guided",
         situation: asDraftText(parsed.situation),
         thoughts: asDraftText(parsed.thoughts),
-        reactions: asDraftText(parsed.reactions),
+        emotionTags: normalizeEmotionTags(parsed.emotionTags),
+        intensity: clampEmotionIntensity(parsed.intensity),
+        // v2 草稿把情绪、身体与行为写在 reactions 里，先整体迁移到身体感受。
+        bodyReactions: asDraftText(parsed.bodyReactions ?? parsed.reactions),
+        behaviors: asDraftText(parsed.behaviors),
         freeText: asDraftText(parsed.freeText),
       };
     } catch {
@@ -122,7 +143,10 @@ export function saveDraft(draft: DraftInput): void {
   const hasContent = Boolean(
     draft.situation.trim() ||
       draft.thoughts.trim() ||
-      draft.reactions.trim() ||
+      draft.emotionTags.length > 0 ||
+      draft.intensity !== DEFAULT_EMOTION_INTENSITY ||
+      draft.bodyReactions.trim() ||
+      draft.behaviors.trim() ||
       draft.freeText.trim(),
   );
 

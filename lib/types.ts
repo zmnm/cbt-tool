@@ -28,6 +28,10 @@ export type AnalysisResult = {
   coreBeliefs: string[];
   /** 认知模型路径总结 */
   modelSummary: string;
+  /** 维持痛苦的行为恶性循环（短期缓解 → 长期代价） */
+  behaviorCycle: string;
+  /** 与行为循环一一对应的行为改变建议 */
+  behaviorChangeSuggestions: string[];
   /** CBT 干预策略与提问示例 */
   interventions: Intervention[];
 };
@@ -46,6 +50,8 @@ export const EMPTY_RESULT: AnalysisResult = {
   intermediateBeliefs: "",
   coreBeliefs: [],
   modelSummary: "",
+  behaviorCycle: "",
+  behaviorChangeSuggestions: [],
   interventions: [],
 };
 
@@ -209,6 +215,20 @@ export function normalizeAnalysis(raw: unknown): AnalysisResult {
     ),
     coreBeliefs: toTextList(data.coreBeliefs ?? data.coreBelief, BELIEF_KEYS),
     modelSummary: asText(data.modelSummary ?? data.summary ?? data.path),
+    behaviorCycle: asText(
+      data.behaviorCycle ??
+        data.behavioralCycle ??
+        data.behavior_cycle ??
+        data.viciousCycle ??
+        data.behaviorLoop,
+    ),
+    behaviorChangeSuggestions: toTextList(
+      data.behaviorChangeSuggestions ??
+        data.behavior_change_suggestions ??
+        data.behaviorSuggestions ??
+        data.behavioralRecommendations,
+      THOUGHT_KEYS,
+    ),
     interventions,
   };
 }
@@ -222,6 +242,8 @@ export function isResultEmpty(result: AnalysisResult): boolean {
     !result.intermediateBeliefs &&
     result.coreBeliefs.length === 0 &&
     !result.modelSummary &&
+    !result.behaviorCycle &&
+    result.behaviorChangeSuggestions.length === 0 &&
     result.interventions.length === 0
   );
 }
@@ -276,6 +298,17 @@ export function buildAnalysisText(
   }
 
   lines.push("", "【认知模型路径】", result.modelSummary || "（未识别）");
+
+  lines.push("", "【行为恶性循环】", result.behaviorCycle || "（未识别）");
+
+  lines.push("", "【行为改变建议】");
+  if (result.behaviorChangeSuggestions.length > 0) {
+    result.behaviorChangeSuggestions.forEach((item, index) =>
+      lines.push(`${index + 1}. ${item}`),
+    );
+  } else {
+    lines.push("（未生成）");
+  }
 
   lines.push("", "【CBT 干预策略与提问示例】");
   if (result.interventions.length > 0) {

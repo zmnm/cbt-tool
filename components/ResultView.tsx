@@ -94,6 +94,49 @@ export default function ResultView({
         </section>
       ) : null}
 
+      {result.behaviorCycle || result.behaviorChangeSuggestions.length > 0 ? (
+        <section className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50 via-white to-orange-50/60 p-4 shadow-sm sm:p-5">
+          <CardHeader
+            index="↻"
+            title={t("cbt.result.behaviorCycle")}
+            hint={t("cbt.result.behaviorCycleHint")}
+          />
+          {result.behaviorCycle ? (
+            <p className="mt-2 whitespace-pre-line text-sm leading-7 text-slate-700">
+              {result.behaviorCycle}
+            </p>
+          ) : (
+            <EmptyHint text={t("cbt.result.behaviorCycleEmpty")} />
+          )}
+
+          {result.behaviorChangeSuggestions.length > 0 ? (
+            <div className="mt-4 border-t border-amber-200/70 pt-3">
+              <div className="flex items-center gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800/80">
+                  {t("cbt.result.behaviorSuggestions")}
+                </p>
+                <span className="ml-auto rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-bold tracking-wide text-amber-950">
+                  {t("cbt.result.behaviorSuggestionsBadge")}
+                </span>
+              </div>
+              <ul className="mt-2 space-y-2">
+                {result.behaviorChangeSuggestions.map((item, index) => (
+                  <li
+                    key={`${index}-${item.slice(0, 12)}`}
+                    className="flex gap-2.5 rounded-xl bg-white/80 px-3 py-2.5 text-[13px] leading-6 text-slate-700 ring-1 ring-amber-100"
+                  >
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-500 text-[10px] font-bold text-white">
+                      {index + 1}
+                    </span>
+                    <span className="min-w-0">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       <div className="grid gap-4 sm:grid-cols-2">
         <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:col-span-2 sm:p-5">
           <CardHeader

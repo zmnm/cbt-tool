@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import HistoryPanel from "@/components/HistoryPanel";
+import EmotionField from "@/components/EmotionField";
 import PasswordDialog from "@/components/PasswordDialog";
 import ResultView from "@/components/ResultView";
 import SocraticWorkbench from "@/components/SocraticWorkbench";
@@ -20,6 +21,11 @@ import {
 } from "@/components/icons";
 import { useAccessPassword } from "@/hooks/useAccessPassword";
 import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
+import {
+  DEFAULT_EMOTION_INTENSITY,
+  EMOTION_INTENSITY_MAX,
+  type EmotionTagId,
+} from "@/lib/emotions";
 import { useLanguage } from "@/lib/i18n";
 import {
   buildAnalysisText,
@@ -46,18 +52,33 @@ type Toast = { id: number; message: string };
 
 type AnalyzePayload = { result?: unknown; error?: string };
 
-type GuidedFieldKey = "situation" | "thoughts" | "reactions";
+type GuidedFieldKey = "situation" | "thoughts" | "body" | "behaviors";
 type ActiveFieldKey = GuidedFieldKey | "free";
-type GuidedValues = Record<GuidedFieldKey, string>;
+
+type GuidedValues = {
+  situation: string;
+  thoughts: string;
+  bodyReactions: string;
+  behaviors: string;
+};
+
+type GuidedSections = {
+  situation: string;
+  thoughts: string;
+  emotions: string;
+  behaviors: string;
+};
 
 function composeGuidedComplaint(
   values: GuidedValues,
-  sections: Record<GuidedFieldKey, string>,
+  sections: GuidedSections,
+  emotionLines: string,
 ): string {
   const groups: Array<[string, string]> = [
     [sections.situation, values.situation],
     [sections.thoughts, values.thoughts],
-    [sections.reactions, values.reactions],
+    [sections.emotions, emotionLines],
+    [sections.behaviors, values.behaviors],
   ];
 
   return groups
@@ -71,20 +92,27 @@ function composeComplaint(
   mode: InputMode,
   freeText: string,
   values: GuidedValues,
-  sections: Record<GuidedFieldKey, string>,
+  sections: GuidedSections,
+  emotionLines: string,
 ): string {
   return mode === "guided"
-    ? composeGuidedComplaint(values, sections)
+    ? composeGuidedComplaint(values, sections, emotionLines)
     : freeText.trim();
 }
 
 /** 只统计用户真正输入的字数，避免结构化标签凑够最小长度。 */
-function countContentChars(mode: InputMode, freeText: string, values: GuidedValues): number {
+function countContentChars(
+  mode: InputMode,
+  freeText: string,
+  values: GuidedValues,
+): number {
   if (mode === "free") return freeText.trim().length;
-  return [values.situation, values.thoughts, values.reactions].reduce(
-    (total, value) => total + value.trim().length,
-    0,
-  );
+  return [
+    values.situation,
+    values.thoughts,
+    values.bodyReactions,
+    values.behaviors,
+  ].reduce((total, value) => total + value.trim().length, 0);
 }
 
 /** 语音片段追加：按当前语言补一个分隔符，并遵守字段长度上限。 */
@@ -133,7 +161,10 @@ export default function CbtWorkspace() {
   const [inputMode, setInputMode] = useState<InputMode>("guided");
   const [situation, setSituation] = useState("");
   const [thoughts, setThoughts] = useState("");
-  const [reactions, setReactions] = useState("");
+  const [emotionTags, setEmotionTags] = useState<EmotionTagId[]>([]);
+  const [intensity, setIntensity] = useState(DEFAULT_EMOTION_INTENSITY);
+  const [bodyReactions, setBodyReactions] = useState("");
+  const [behaviors, setBehaviors] = useState("");
   const [freeText, setFreeText] = useState("");
   const [activeField, setActiveField] = useState<ActiveFieldKey>("situation");
   const [loading, setLoading] = useState(false);
@@ -159,7 +190,10 @@ export default function CbtWorkspace() {
     setInputMode(draft.mode);
     setSituation(draft.situation);
     setThoughts(draft.thoughts);
-    setReactions(draft.reactions);
+    setEmotionTags(draft.emotionTags);
+    setIntensity(draft.intensity);
+    setBodyReactions(draft.bodyReactions);
+    setBehaviors(draft.behaviors);
     setFreeText(draft.freeText);
     setActiveField(draft.mode === "free" ? "free" : "situation");
     setHistory(readHistory());
@@ -170,10 +204,29 @@ export default function CbtWorkspace() {
   useEffect(() => {
     if (!hydrated) return;
     const timer = window.setTimeout(() => {
-      saveDraft({ mode: inputMode, situation, thoughts, reactions, freeText });
+      saveDraft({
+        mode: inputMode,
+        situation,
+        thoughts,
+        emotionTags,
+        intensity,
+        bodyReactions,
+        behaviors,
+        freeText,
+      });
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [freeText, hydrated, inputMode, reactions, situation, thoughts]);
+  }, [
+    behaviors,
+    bodyReactions,
+    emotionTags,
+    freeText,
+    hydrated,
+    inputMode,
+    intensity,
+    situation,
+    thoughts,
+  ]);
 
   useEffect(() => {
     if (!toast) return;
@@ -182,15 +235,16 @@ export default function CbtWorkspace() {
   }, [toast]);
 
   const guidedValues = useMemo<GuidedValues>(
-    () => ({ situation, thoughts, reactions }),
-    [situation, thoughts, reactions],
+    () => ({ situation, thoughts, bodyReactions, behaviors }),
+    [behaviors, bodyReactions, situation, thoughts],
   );
 
-  const complaintSections = useMemo<Record<GuidedFieldKey, string>>(
+  const complaintSections = useMemo<GuidedSections>(
     () => ({
       situation: t("cbt.complaintSections.situation"),
       thoughts: t("cbt.complaintSections.thoughts"),
-      reactions: t("cbt.complaintSections.reactions"),
+      emotions: t("cbt.complaintSections.emotions"),
+      behaviors: t("cbt.complaintSections.behaviors"),
     }),
     [t],
   );
@@ -199,11 +253,43 @@ export default function CbtWorkspace() {
     () => ({
       situation: t("cbt.situationLabel"),
       thoughts: t("cbt.thoughtsLabel"),
-      reactions: t("cbt.reactionsLabel"),
+      body: t("cbt.bodyLabel"),
+      behaviors: t("cbt.behaviorsLabel"),
       free: t("cbt.freeLabel"),
     }),
     [t],
   );
+
+  const emotionLines = useMemo(() => {
+    const lines: string[] = [];
+    const hasBody = Boolean(bodyReactions.trim());
+
+    if (emotionTags.length > 0) {
+      const separator = language === "en" ? ", " : "、";
+      const labels = emotionTags.map((tag) => t(`cbt.emotionOptions.${tag}`));
+      lines.push(
+        `${t("cbt.complaintSections.emotionTags")}：${labels.join(separator)}`,
+      );
+    }
+
+    if (
+      emotionTags.length > 0 ||
+      hasBody ||
+      intensity !== DEFAULT_EMOTION_INTENSITY
+    ) {
+      lines.push(
+        `${t("cbt.complaintSections.intensity")}：${intensity}/${EMOTION_INTENSITY_MAX}`,
+      );
+    }
+
+    if (hasBody) {
+      lines.push(
+        `${t("cbt.complaintSections.body")}：${bodyReactions.trim()}`,
+      );
+    }
+
+    return lines.join("\n");
+  }, [bodyReactions, emotionTags, intensity, language, t]);
 
   const speechSeparator = useMemo(
     () => (language === "zh" ? "，" : language === "ja" ? "、" : ", "),
@@ -211,13 +297,31 @@ export default function CbtWorkspace() {
   );
 
   const complaint = useMemo(
-    () => composeComplaint(inputMode, freeText, guidedValues, complaintSections),
-    [complaintSections, freeText, guidedValues, inputMode],
+    () =>
+      composeComplaint(
+        inputMode,
+        freeText,
+        guidedValues,
+        complaintSections,
+        emotionLines,
+      ),
+    [complaintSections, emotionLines, freeText, guidedValues, inputMode],
   );
 
   const contentChars = useMemo(
     () => countContentChars(inputMode, freeText, guidedValues),
     [freeText, guidedValues, inputMode],
+  );
+
+  /** 只选了情绪标签时也要允许清空，因此单独判断是否存在任何输入。 */
+  const hasInputContent = useMemo(
+    () =>
+      inputMode === "free"
+        ? Boolean(freeText.trim())
+        : contentChars > 0 ||
+          emotionTags.length > 0 ||
+          intensity !== DEFAULT_EMOTION_INTENSITY,
+    [contentChars, emotionTags.length, freeText, inputMode, intensity],
   );
 
   const activeFieldLabel = fieldLabels[activeField];
@@ -246,8 +350,17 @@ export default function CbtWorkspace() {
             speechSeparator,
           ),
         );
-      } else if (activeField === "reactions") {
-        setReactions((previous) =>
+      } else if (activeField === "body") {
+        setBodyReactions((previous) =>
+          appendTranscript(
+            previous,
+            cleaned,
+            GUIDED_FIELD_MAX_LENGTH,
+            speechSeparator,
+          ),
+        );
+      } else if (activeField === "behaviors") {
+        setBehaviors((previous) =>
           appendTranscript(
             previous,
             cleaned,
@@ -466,7 +579,10 @@ export default function CbtWorkspace() {
     if (inputMode === "guided") {
       setSituation(t("cbt.example.situation"));
       setThoughts(t("cbt.example.thoughts"));
-      setReactions(t("cbt.example.reactions"));
+      setEmotionTags(["anxiety", "wronged"]);
+      setIntensity(85);
+      setBodyReactions(t("cbt.example.bodyReactions"));
+      setBehaviors(t("cbt.example.behaviors"));
     } else {
       setFreeText(t("cbt.example.complaint"));
     }
@@ -476,14 +592,26 @@ export default function CbtWorkspace() {
     stopListening();
     setSituation("");
     setThoughts("");
-    setReactions("");
+    setEmotionTags([]);
+    setIntensity(DEFAULT_EMOTION_INTENSITY);
+    setBodyReactions("");
+    setBehaviors("");
     setFreeText("");
     setActiveField(inputMode === "free" ? "free" : "situation");
     setResult(null);
     setResultCreatedAt("");
     setError(null);
     setCopiedAll(false);
-    saveDraft({ mode: inputMode, situation: "", thoughts: "", reactions: "", freeText: "" });
+    saveDraft({
+      mode: inputMode,
+      situation: "",
+      thoughts: "",
+      emotionTags: [],
+      intensity: DEFAULT_EMOTION_INTENSITY,
+      bodyReactions: "",
+      behaviors: "",
+      freeText: "",
+    });
   }, [inputMode, stopListening]);
 
   const handleDeleteEntry = useCallback((id: string) => {
@@ -538,7 +666,10 @@ export default function CbtWorkspace() {
       setFreeText(entry.complaint.slice(0, MAX_LENGTH));
       setSituation("");
       setThoughts("");
-      setReactions("");
+      setEmotionTags([]);
+      setIntensity(DEFAULT_EMOTION_INTENSITY);
+      setBodyReactions("");
+      setBehaviors("");
       setActiveField("free");
       setResult(entry.result);
       setResultCreatedAt(entry.createdAt);
@@ -645,7 +776,7 @@ export default function CbtWorkspace() {
                   <button
                     type="button"
                     onClick={handleClearComplaint}
-                    disabled={contentChars === 0}
+                    disabled={!hasInputContent}
                     className="flex h-9 items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <TrashIcon className="h-3.5 w-3.5" />
@@ -779,15 +910,38 @@ export default function CbtWorkspace() {
                       onFocus={() => setActiveField("thoughts")}
                       rows={3}
                     />
+                    <EmotionField
+                      selected={emotionTags}
+                      intensity={intensity}
+                      body={bodyReactions}
+                      maxLength={GUIDED_FIELD_MAX_LENGTH}
+                      onToggle={(tag) => {
+                        setError(null);
+                        setEmotionTags((previous) =>
+                          previous.includes(tag)
+                            ? previous.filter((item) => item !== tag)
+                            : [...previous, tag],
+                        );
+                      }}
+                      onIntensityChange={(value) => {
+                        setError(null);
+                        setIntensity(value);
+                      }}
+                      onBodyChange={(value) => {
+                        setError(null);
+                        setBodyReactions(value);
+                      }}
+                      onFocus={() => setActiveField("body")}
+                    />
                     <GuidedField
-                      id="guided-reactions"
-                      index="3"
-                      label={t("cbt.reactionsLabel")}
-                      hint={t("cbt.reactionsHint")}
-                      placeholder={t("cbt.reactionsPlaceholder")}
-                      value={reactions}
-                      onChange={setReactions}
-                      onFocus={() => setActiveField("reactions")}
+                      id="guided-behaviors"
+                      index="4"
+                      label={t("cbt.behaviorsLabel")}
+                      hint={t("cbt.behaviorsHint")}
+                      placeholder={t("cbt.behaviorsPlaceholder")}
+                      value={behaviors}
+                      onChange={setBehaviors}
+                      onFocus={() => setActiveField("behaviors")}
                       rows={3}
                     />
                   </div>
@@ -987,17 +1141,17 @@ function GuidedField({
   const count = value.trim().length;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-2.5 transition focus-within:border-teal-400 focus-within:bg-white focus-within:ring-4 focus-within:ring-teal-500/10">
+    <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 transition focus-within:border-teal-400 focus-within:bg-white focus-within:ring-4 focus-within:ring-teal-500/10">
       <div className="flex items-center justify-between gap-2">
         <label
           htmlFor={id}
-          className="flex min-w-0 items-center gap-1.5 text-[12.5px] font-semibold text-slate-700"
+          className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold leading-6 text-slate-800"
         >
           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-100 text-[10px] font-bold text-teal-700">
             {index}
           </span>
           <span className="truncate">{label}</span>
-          <span className="hidden truncate text-[10.5px] font-normal text-slate-400 sm:inline">
+          <span className="hidden truncate text-[11px] font-normal text-slate-400 sm:inline">
             {hint}
           </span>
         </label>
@@ -1017,7 +1171,7 @@ function GuidedField({
         rows={rows}
         maxLength={GUIDED_FIELD_MAX_LENGTH}
         placeholder={placeholder}
-        className="mt-1.5 w-full resize-y rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[14px] leading-6 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-400"
+        className="mt-1.5 w-full resize-y rounded-lg border border-slate-200 bg-white px-2.5 py-2.5 text-[15.5px] leading-7 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-400"
       />
     </div>
   );

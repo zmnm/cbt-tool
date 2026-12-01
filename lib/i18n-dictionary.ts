@@ -60,18 +60,37 @@ const zh = {
     situationHint: "发生了什么",
     situationPlaceholder:
       "如：上周四上午部门周会，我汇报到一半，看到领导皱眉、同事低头看手机。",
-    thoughtsLabel: "脑海里的想法",
-    thoughtsHint: "自动思维，第一人称",
+    thoughtsLabel: "自动思维",
+    thoughtsHint: "脑海里闪过的念头",
     thoughtsPlaceholder: "如：我又搞砸了／他们一定觉得我很水／下次肯定被优化。",
-    reactionsLabel: "情绪与身心反应",
-    reactionsHint: "评分 / 身体 / 行为",
-    reactionsPlaceholder:
-      "如：焦虑 85 分、羞耻 70 分；手心出汗、心跳加快、失眠；会后回避发言。",
+    emotionsLabel: "情绪与身体反应",
+    emotionsHint: "点选情绪 · 拖动强度 · 写身体感受",
+    emotionChipsAria: "选择当前的情绪标签，可多选",
+    emotionChipsHint: "可多选",
+    emotionOptions: {
+      anxiety: "焦虑",
+      wronged: "委屈",
+      anger: "愤怒",
+      helplessness: "无力",
+    },
+    intensityLabel: "情绪强度",
+    intensityHint: "0 = 轻微波动，100 = 强烈到难以承受",
+    intensityValue: "{value} / 100",
+    intensityLow: "0 轻微",
+    intensityHigh: "100 极强",
+    intensityHighHint: ">80：AI 会先安抚情绪，再做认知工作",
+    bodyLabel: "身体感受",
+    bodyHint: "身体哪里在反应",
+    bodyPlaceholder: "如：手心出汗、心跳加快、肩颈发紧、胃部发紧、连续失眠。",
+    behaviorsLabel: "行为反应",
+    behaviorsHint: "当时或事后做了什么",
+    behaviorsPlaceholder:
+      "如：草草结束汇报；会后反复回看聊天记录；回避在群里发言；周末反复改 PPT。",
     freeLabel: "自由口述",
     freePlaceholder:
       "直接粘贴杂乱的对话记录、语音转写或口语流水账即可，无需整理。例如：唉我也不知道从哪说起，就是上周开会的时候……（模型会先剥离噪音，再提炼情境、自动思维与信念）",
-    guidedHint: "不确定的项可留空，模型会标注「待澄清」",
-    freeHint: "无需整理，越具体越好：人物、原话、情绪强度、行为",
+    guidedHint: "按五因素填写，不确定的项可留空，模型会标注「待澄清」",
+    freeHint: "无需整理，越具体越好：情境、原话、情绪强度、身体感受、行为",
     analyze: "开始 CBT 结构化分析",
     analyzing: "正在生成认知概念化…",
     disclaimer: "结果由大模型生成，仅作教学与督导辅助，不替代临床诊断。",
@@ -81,8 +100,9 @@ const zh = {
     example: {
       situation: "上周四上午部门周会，我汇报到一半，看到领导皱眉、同事低头看手机。",
       thoughts: "我又搞砸了；他们一定觉得我很水；下次一定会被优化。",
-      reactions:
-        "焦虑 85 分、羞耻 70 分；手心出汗、心跳加快、肩颈发紧、连续失眠；会后回避在群里发言，周末反复改 PPT。",
+      bodyReactions: "手心出汗、心跳加快、肩颈发紧、连续失眠。",
+      behaviors:
+        "汇报草草结束；会后反复回看聊天记录，回避在群里发言；周末反复改 PPT。",
       complaint: `来访者，女，29 岁，互联网公司产品经理（已脱敏）。近三个月反复失眠、心悸，担心自己在周会上汇报时「说错话被看穿能力不行」。
 情境：上周四部门周会，汇报到一半看到领导皱眉、同事低头看手机。
 自动思维：「我又搞砸了」「他们一定觉得我很水」「下次一定会被优化」。
@@ -91,12 +111,16 @@ const zh = {
     },
     complaintSections: {
       situation: "触发情景（发生了什么）",
-      thoughts: "脑海里的想法（自动思维）",
-      reactions: "情绪与身心反应（症状）",
+      thoughts: "自动思维（脑海里闪过的念头）",
+      emotions: "情绪与身体反应",
+      emotionTags: "情绪标签",
+      intensity: "情绪强度",
+      body: "身体感受",
+      behaviors: "行为反应（当时或事后做了什么）",
     },
     errors: {
       minGuided:
-        "请至少填写 {min} 个字：先描述发生了什么，再补充当时的想法与情绪反应。",
+        "请至少填写 {min} 个字：先描述发生了什么，再补充当时的想法、情绪与行为反应。",
       minFree: "请至少输入 {min} 个字，描述具体情境、想法与感受。",
       tooLong: "内容过长（当前 {length} 字），请精简到 {max} 字以内后重试。",
       analyzeFailed: "分析失败，请稍后重试。",
@@ -116,7 +140,7 @@ const zh = {
     },
     empty: {
       title: "等待生成概念化",
-      body: "按引导填写三段信息，或直接粘贴杂乱的语音转写，再点击「开始 CBT 结构化分析」。模型会先清理口语噪音，再输出以下内容。",
+      body: "按引导填写四段信息（触发情景、自动思维、情绪与身体反应、行为反应），或直接粘贴杂乱的语音转写，再点击「开始 CBT 结构化分析」。模型会先清理口语噪音，再输出以下内容。",
       sections: ["触发事件", "自动思维", "认知扭曲", "中间信念", "核心信念", "治疗策略"],
     },
     history: {
@@ -140,6 +164,12 @@ const zh = {
       copied: "已复制",
       modelPath: "认知模型路径",
       modelHint: "CBT 模型",
+      behaviorCycle: "行为恶性循环",
+      behaviorCycleHint: "短期缓解 → 长期维持",
+      behaviorCycleEmpty:
+        "尚未识别出明确的行为恶性循环，可补充当时与事后的具体应对动作。",
+      behaviorSuggestions: "行为改变建议",
+      behaviorSuggestionsBadge: "对应行为链",
       trigger: "触发事件",
       triggerHint: "情境线索",
       triggerEmpty: "未识别到明确的触发事件，可在主诉中补充时间、地点、人物与具体事件。",
@@ -346,19 +376,41 @@ const ja: Dictionary = {
     situationHint: "何が起きたか",
     situationPlaceholder:
       "例：先週木曜の朝の部門会議で、報告の途中に上司が眉をひそめ、同僚がスマホを見始めた。",
-    thoughtsLabel: "頭に浮かんだ言葉",
-    thoughtsHint: "自動思考・一人称で",
+    thoughtsLabel: "自動思考",
+    thoughtsHint: "頭に浮かんだ思い",
     thoughtsPlaceholder:
       "例：また失敗した／きっと仕事ができないと思われた／次はクビになるに違いない。",
-    reactionsLabel: "感情と心身の反応",
-    reactionsHint: "点数 / 身体 / 行動",
-    reactionsPlaceholder:
-      "例：不安 85 点、恥 70 点。手汗、動悸、肩こり、不眠。会議後に発言を避ける。",
+    emotionsLabel: "感情と身体の反応",
+    emotionsHint: "感情を選択 · 強さを調整 · 身体感覚を記入",
+    emotionChipsAria: "今の感情タグを選択（複数可）",
+    emotionChipsHint: "複数選択可",
+    emotionOptions: {
+      anxiety: "不安",
+      wronged: "つらさ",
+      anger: "怒り",
+      helplessness: "無力感",
+    },
+    intensityLabel: "感情の強さ",
+    intensityHint: "0 = わずかな揺らぎ、100 = 耐えがたいほど強い",
+    intensityValue: "{value} / 100",
+    intensityLow: "0 わずか",
+    intensityHigh: "100 非常に強い",
+    intensityHighHint:
+      "80 を超える場合：AI はまず感情を落ち着かせ、その後で認知に取り組みます",
+    bodyLabel: "身体の感覚",
+    bodyHint: "身体のどこに反応が出ているか",
+    bodyPlaceholder: "例：手汗、動悸、肩こり、胃の締めつけ、不眠。",
+    behaviorsLabel: "行動反応",
+    behaviorsHint: "その時、または後で何をしたか",
+    behaviorsPlaceholder:
+      "例：報告を早々に切り上げた。会議後にチャットを何度も見返した。グループでの発言を避けた。週末に資料を何度も直した。",
     freeLabel: "自由入力",
     freePlaceholder:
       "整っていない会話ログや音声の文字起こしをそのまま貼り付けてください。例：えっと、どこから話せばいいか…先週の会議のときに……（モデルが雑音を除き、場面・自動思考・信念を整理します）",
-    guidedHint: "わからない項目は空欄で構いません。モデルが「要確認」と表示します",
-    freeHint: "整理は不要です。人物・実際の言葉・感情の強さ・行動を具体的に",
+    guidedHint:
+      "5 つの要素に沿って入力してください。不明な項目は空欄で構いません（モデルが「要確認」と表示します）",
+    freeHint:
+      "整理は不要です。場面・実際の言葉・感情の強さ・身体感覚・行動を具体的に",
     analyze: "CBT の構造化分析を開始",
     analyzing: "認知概念化を生成しています…",
     disclaimer:
@@ -371,8 +423,9 @@ const ja: Dictionary = {
         "先週木曜の朝の部門会議で、報告の途中に上司が眉をひそめ、同僚がスマホを見始めた。",
       thoughts:
         "また失敗した。きっと仕事ができないと思われた。次はクビになるに違いない。",
-      reactions:
-        "不安 85 点、恥 70 点。手汗、動悸、肩こり、不眠が続く。会議後にグループでの発言を避け、週末は資料を何度も直した。",
+      bodyReactions: "手汗、動悸、肩こり、不眠が続く。",
+      behaviors:
+        "報告を早々に切り上げ、会議後にチャットを何度も見返し、グループでの発言を避け、週末は資料を繰り返し修正した。",
       complaint: `クライエント：女性、29 歳、IT 企業のプロダクトマネージャー（匿名化済み）。この 3 か月、不眠と動悸が続き、会議での報告中に「言い間違えて能力の低さを見抜かれる」のではないかと心配している。
 場面：先週木曜の部門会議で、報告の途中に上司が眉をひそめ、同僚がスマホを見始めた。
 自動思考：「また失敗した」「きっと仕事ができないと思われた」「次はクビになるに違いない」。
@@ -381,12 +434,16 @@ const ja: Dictionary = {
     },
     complaintSections: {
       situation: "きっかけの場面（何が起きたか）",
-      thoughts: "頭に浮かんだ言葉（自動思考）",
-      reactions: "感情と心身の反応（症状）",
+      thoughts: "自動思考（頭に浮かんだ思い）",
+      emotions: "感情と身体の反応",
+      emotionTags: "感情タグ",
+      intensity: "感情の強さ",
+      body: "身体の感覚",
+      behaviors: "行動反応（その時・後で何をしたか）",
     },
     errors: {
       minGuided:
-        "{min} 文字以上入力してください。まず何が起きたかを書き、そのときの考えと感情を添えてください。",
+        "{min} 文字以上入力してください。まず何が起きたかを書き、そのときの考え・感情・行動を添えてください。",
       minFree: "{min} 文字以上で、具体的な場面・考え・感情を入力してください。",
       tooLong:
         "内容が長すぎます（現在 {length} 文字）。{max} 文字以内に短縮してからお試しください。",
@@ -409,7 +466,7 @@ const ja: Dictionary = {
     },
     empty: {
       title: "概念化の生成待ち",
-      body: "ガイドに沿って 3 項目を入力するか、整っていない音声の文字起こしを貼り付け、「CBT の構造化分析を開始」を押してください。モデルが話し言葉のノイズを取り除き、以下を出力します。",
+      body: "ガイドに沿って 4 つの項目（きっかけ、自動思考、感情と身体の反応、行動反応）を入力するか、整っていない音声の文字起こしを貼り付け、「CBT の構造化分析を開始」を押してください。モデルが話し言葉のノイズを取り除き、以下を出力します。",
       sections: [
         "きっかけ",
         "自動思考",
@@ -440,6 +497,12 @@ const ja: Dictionary = {
       copied: "コピーしました",
       modelPath: "認知モデルの流れ",
       modelHint: "CBT モデル",
+      behaviorCycle: "行動の悪循環",
+      behaviorCycleHint: "短期的な緩和 → 長期的な維持",
+      behaviorCycleEmpty:
+        "明確な行動の悪循環はまだ見つかりません。その時・後で実際に取った行動を補足してください。",
+      behaviorSuggestions: "行動変容の提案",
+      behaviorSuggestionsBadge: "行動の連鎖に対応",
       trigger: "きっかけの出来事",
       triggerHint: "場面の手がかり",
       triggerEmpty:
@@ -676,21 +739,41 @@ const en: Dictionary = {
     situationHint: "What happened",
     situationPlaceholder:
       "e.g. At last Thursday's team meeting, halfway through my report the manager frowned and a colleague started scrolling on their phone.",
-    thoughtsLabel: "Thoughts in your head",
-    thoughtsHint: "Automatic thoughts, first person",
+    thoughtsLabel: "Automatic thoughts",
+    thoughtsHint: "What flashed through your mind",
     thoughtsPlaceholder:
       "e.g. I messed up again / They must think I'm incompetent / I'll be let go next time.",
-    reactionsLabel: "Emotions and body reactions",
-    reactionsHint: "Rating / body / behavior",
-    reactionsPlaceholder:
-      "e.g. Anxiety 85, shame 70; sweaty palms, racing heart, insomnia; avoided speaking in the group chat afterwards.",
+    emotionsLabel: "Emotions and body reactions",
+    emotionsHint: "Pick emotions · set intensity · note body sensations",
+    emotionChipsAria: "Select current emotion tags; multiple allowed",
+    emotionChipsHint: "Select all that apply",
+    emotionOptions: {
+      anxiety: "Anxiety",
+      wronged: "Wronged",
+      anger: "Anger",
+      helplessness: "Helplessness",
+    },
+    intensityLabel: "Emotion intensity",
+    intensityHint: "0 = a mild flutter, 100 = unbearable",
+    intensityValue: "{value} / 100",
+    intensityLow: "0 Mild",
+    intensityHigh: "100 Intense",
+    intensityHighHint: ">80: AI soothes first, then works cognitively",
+    bodyLabel: "Body sensations",
+    bodyHint: "Where the body reacts",
+    bodyPlaceholder:
+      "e.g. sweaty palms, racing heart, tight shoulders and neck, tight stomach, insomnia.",
+    behaviorsLabel: "Behavioral response",
+    behaviorsHint: "What you did then or afterwards",
+    behaviorsPlaceholder:
+      "e.g. Ended the report abruptly; reread the chat history repeatedly; avoided speaking in the group chat; kept revising the slides over the weekend.",
     freeLabel: "Free narration",
     freePlaceholder:
       "Paste a messy conversation log or speech transcript as-is; no need to tidy it. For example: Hmm, I don't know where to start… last week in the meeting… (the model will strip the noise first, then extract the situation, automatic thoughts, and beliefs)",
     guidedHint:
-      "Leave unknown fields blank; the model will mark them as “to be clarified”",
+      "Fill in the five factors; leave unknowns blank and the model will mark them as “to be clarified”",
     freeHint:
-      "No need to organize: be specific about people, exact words, intensity, and behavior",
+      "No need to organize: be specific about the situation, exact words, intensity, body sensations, and behavior",
     analyze: "Start CBT analysis",
     analyzing: "Generating cognitive conceptualization…",
     disclaimer:
@@ -703,8 +786,10 @@ const en: Dictionary = {
         "At last Thursday's team meeting, halfway through my report the manager frowned and a colleague started scrolling on their phone.",
       thoughts:
         "I messed up again; they must think I'm incompetent; I'll definitely be let go next time.",
-      reactions:
-        "Anxiety 85, shame 70; sweaty palms, racing heart, tight shoulders, several sleepless nights; avoided speaking in the group chat afterwards and kept revising the slides over the weekend.",
+      bodyReactions:
+        "Sweaty palms, racing heart, tight shoulders and neck, several sleepless nights.",
+      behaviors:
+        "Ended the report abruptly, reread the chat history repeatedly, avoided speaking in the group chat, and kept revising the slides over the weekend.",
       complaint: `Client, female, 29, product manager at an internet company (de-identified). For the past three months she has had recurring insomnia and palpitations, fearing that she will "say the wrong thing and reveal her incompetence" while presenting at meetings.
 Situation: At last Thursday's team meeting, halfway through her report the manager frowned and a colleague started scrolling on their phone.
 Automatic thoughts: "I messed up again", "They must think I'm incompetent", "I'll definitely be let go next time".
@@ -713,12 +798,16 @@ Behavior: Ended the report abruptly, reread the chat history repeatedly afterwar
     },
     complaintSections: {
       situation: "Triggering situation (what happened)",
-      thoughts: "Thoughts in your head (automatic thoughts)",
-      reactions: "Emotions and body reactions (symptoms)",
+      thoughts: "Automatic thoughts (what flashed through the mind)",
+      emotions: "Emotions and body reactions",
+      emotionTags: "Emotion tags",
+      intensity: "Emotion intensity",
+      body: "Body sensations",
+      behaviors: "Behavioral response (what was done then or afterwards)",
     },
     errors: {
       minGuided:
-        "Please write at least {min} characters: first what happened, then the thoughts and emotions at that moment.",
+        "Please write at least {min} characters: first what happened, then the thoughts, emotions, and behavioral response at that moment.",
       minFree:
         "Please enter at least {min} characters describing the situation, thoughts, and feelings.",
       tooLong:
@@ -741,7 +830,7 @@ Behavior: Ended the report abruptly, reread the chat history repeatedly afterwar
     },
     empty: {
       title: "Waiting for a conceptualization",
-      body: "Fill in the three guided fields, or paste a messy transcript, then tap “Start CBT analysis”. The model will clean up spoken-language noise first and then produce the sections below.",
+      body: "Fill in the four guided modules (triggering situation, automatic thoughts, emotions and body reactions, behavioral response), or paste a messy transcript, then tap “Start CBT analysis”. The model will clean up spoken-language noise first and then produce the sections below.",
       sections: [
         "Triggering event",
         "Automatic thoughts",
@@ -772,6 +861,12 @@ Behavior: Ended the report abruptly, reread the chat history repeatedly afterwar
       copied: "Copied",
       modelPath: "Cognitive model pathway",
       modelHint: "CBT model",
+      behaviorCycle: "Behavioral vicious cycle",
+      behaviorCycleHint: "Short-term relief → long-term maintenance",
+      behaviorCycleEmpty:
+        "No clear behavioral vicious cycle was identified. Add what the client actually did at the time or afterwards.",
+      behaviorSuggestions: "Behavior change suggestions",
+      behaviorSuggestionsBadge: "Matched to the cycle",
       trigger: "Triggering event",
       triggerHint: "Situational cues",
       triggerEmpty:
