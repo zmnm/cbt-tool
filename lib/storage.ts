@@ -113,23 +113,32 @@ function asDraftText(value: unknown): string {
   return typeof value === "string" ? value.slice(0, DRAFT_FIELD_MAX) : "";
 }
 
+/** 容错读取任意来源的草稿快照，供当前草稿与个案归档共用。 */
+export function normalizeDraftInput(value: unknown): DraftInput {
+  const parsed =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+
+  return {
+    mode: parsed.mode === "free" ? "free" : "guided",
+    situation: asDraftText(parsed.situation),
+    thoughts: asDraftText(parsed.thoughts),
+    emotionTags: normalizeEmotionTags(parsed.emotionTags),
+    intensity: clampEmotionIntensity(parsed.intensity),
+    // v2 草稿把情绪、身体与行为写在 reactions 里，先整体迁移到身体感受。
+    bodyReactions: asDraftText(parsed.bodyReactions ?? parsed.reactions),
+    behaviors: asDraftText(parsed.behaviors),
+    pastContext: asDraftText(parsed.pastContext),
+    freeText: asDraftText(parsed.freeText),
+  };
+}
+
 export function readDraft(): DraftInput {
   const raw = read(STORAGE_KEYS.draft);
   if (raw) {
     try {
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      return {
-        mode: parsed.mode === "free" ? "free" : "guided",
-        situation: asDraftText(parsed.situation),
-        thoughts: asDraftText(parsed.thoughts),
-        emotionTags: normalizeEmotionTags(parsed.emotionTags),
-        intensity: clampEmotionIntensity(parsed.intensity),
-        // v2 草稿把情绪、身体与行为写在 reactions 里，先整体迁移到身体感受。
-        bodyReactions: asDraftText(parsed.bodyReactions ?? parsed.reactions),
-        behaviors: asDraftText(parsed.behaviors),
-        pastContext: asDraftText(parsed.pastContext),
-        freeText: asDraftText(parsed.freeText),
-      };
+      return normalizeDraftInput(JSON.parse(raw));
     } catch {
       /* 解析失败时继续尝试旧版草稿 */
     }

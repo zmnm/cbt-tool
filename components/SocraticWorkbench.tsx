@@ -12,6 +12,7 @@ import {
   VolumeIcon,
 } from "./icons";
 import { useSpeechSynthesis } from "@/hooks/useSpeechSynthesis";
+import type { SocraticArchivePayload } from "@/lib/cases";
 import { formatDateTime } from "@/lib/types";
 import { useLanguage } from "@/lib/i18n";
 import {
@@ -35,6 +36,7 @@ type SocraticWorkbenchProps = {
   onRequestPassword: () => void;
   onInvalidPassword: (message?: string | null) => void;
   onCopy: (text: string, message?: string) => Promise<boolean>;
+  onArchiveResult?: (payload: SocraticArchivePayload) => void;
 };
 
 type SocraticPayload = { result?: unknown; error?: string };
@@ -48,6 +50,7 @@ export default function SocraticWorkbench({
   onRequestPassword,
   onInvalidPassword,
   onCopy,
+  onArchiveResult,
 }: SocraticWorkbenchProps) {
   const { language, t, speechLang } = useLanguage();
   const [thought, setThought] = useState(initialThought);
@@ -168,10 +171,17 @@ export default function SocraticWorkbench({
         return;
       }
 
+      const createdAt = new Date().toISOString();
       setResult(normalized);
-      setResultCreatedAt(new Date().toISOString());
+      setResultCreatedAt(createdAt);
       setResultThought(trimmed);
       setResultContext(context.trim());
+      onArchiveResult?.({
+        createdAt,
+        thought: trimmed,
+        context: context.trim(),
+        result: normalized,
+      });
       window.requestAnimationFrame(() => {
         resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
@@ -183,6 +193,7 @@ export default function SocraticWorkbench({
   }, [
     context,
     language,
+    onArchiveResult,
     onInvalidPassword,
     onRequestPassword,
     password,
@@ -520,11 +531,11 @@ type SocraticResultViewProps = {
   speaking: boolean;
   copied: boolean;
   ttsError: string | null;
-  onToggleRead: () => void;
+  onToggleRead?: () => void;
   onCopy: () => void;
 };
 
-function SocraticResultView({
+export function SocraticResultView({
   thought,
   context,
   createdAt,
@@ -577,15 +588,21 @@ function SocraticResultView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onToggleRead}
-            aria-pressed={speaking}
-            className="flex h-9 items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 text-xs font-semibold text-teal-700 shadow-sm transition hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/20"
-          >
-            {speaking ? <StopIcon className="h-4 w-4" /> : <VolumeIcon className="h-4 w-4" />}
-            {speaking ? t("cbt.socratic.stopRead") : t("cbt.socratic.read")}
-          </button>
+          {onToggleRead ? (
+            <button
+              type="button"
+              onClick={onToggleRead}
+              aria-pressed={speaking}
+              className="flex h-9 items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 text-xs font-semibold text-teal-700 shadow-sm transition hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/20"
+            >
+              {speaking ? (
+                <StopIcon className="h-4 w-4" />
+              ) : (
+                <VolumeIcon className="h-4 w-4" />
+              )}
+              {speaking ? t("cbt.socratic.stopRead") : t("cbt.socratic.read")}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={onCopy}

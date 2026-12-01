@@ -1,18 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import HistoryPanel from "@/components/HistoryPanel";
+import CaseDrawer from "@/components/CaseDrawer";
 import EmotionField from "@/components/EmotionField";
 import PasswordDialog from "@/components/PasswordDialog";
 import ResultView from "@/components/ResultView";
 import SessionFlow from "@/components/SessionFlow";
-import SocraticWorkbench from "@/components/SocraticWorkbench";
+import SocraticWorkbench, {
+  SocraticResultView,
+} from "@/components/SocraticWorkbench";
 import {
   AlertIcon,
   BrainIcon,
   ChatIcon,
   CheckIcon,
-  HistoryIcon,
+  ChevronDownIcon,
+  FolderIcon,
   KeyIcon,
   ListIcon,
   MicIcon,
@@ -22,6 +25,23 @@ import {
 } from "@/components/icons";
 import { useAccessPassword } from "@/hooks/useAccessPassword";
 import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
+import {
+  addCaseEntry,
+  buildCaseReport,
+  caseReportFilename,
+  clearCaseEntries,
+  createAnalysisCaseEntry,
+  createCaseFile,
+  createSocraticCaseEntry,
+  deleteCaseEntry,
+  downloadTextFile,
+  readCaseArchive,
+  saveCases,
+  saveCurrentCaseId,
+  type CaseEntry,
+  type CaseFile,
+  type SocraticArchivePayload,
+} from "@/lib/cases";
 import { copyToClipboard } from "@/lib/clipboard";
 import {
   DEFAULT_EMOTION_INTENSITY,
@@ -29,20 +49,17 @@ import {
   type EmotionTagId,
 } from "@/lib/emotions";
 import { useLanguage } from "@/lib/i18n";
+import { buildSocraticText, type SocraticResult } from "@/lib/socratic";
 import {
   buildAnalysisText,
   isResultEmpty,
   normalizeAnalysis,
   type AnalysisResult,
-  type HistoryEntry,
 } from "@/lib/types";
 import {
-  HISTORY_LIMIT,
-  createId,
   readDraft,
-  readHistory,
   saveDraft,
-  saveHistory,
+  type DraftInput,
   type InputMode,
 } from "@/lib/storage";
 
@@ -162,8 +179,17 @@ export default function CbtWorkspace() {
   const [speechError, setSpeechError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [resultCreatedAt, setResultCreatedAt] = useState("");
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const [caseFiles, setCaseFiles] = useState<CaseFile[]>([]);
+  const [currentCaseId, setCurrentCaseId] = useState<string | null>(null);
+  const [caseDrawerOpen, setCaseDrawerOpen] = useState(false);
+  const [loadedSocratic, setLoadedSocratic] = useState<{
+    createdAt: string;
+    thought: string;
+    context: string;
+    result: SocraticResult;
+  } | null>(null);
+  const [loadedEntryId, setLoadedEntryId] = useState<string | null>(null);
+  const [socraticCopied, setSocraticCopied] = useState(false);
   const [socraticOpen, setSocraticOpen] = useState(false);
   const [socraticSeed, setSocraticSeed] = useState("");
   const [socraticSession, setSocraticSession] = useState(0);
@@ -171,6 +197,10 @@ export default function CbtWorkspace() {
   const [copiedAll, setCopiedAll] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
   const pendingAnalyzeRef = useRef(false);
+  const casesRef = useRef<CaseFile[]>([]);
+  const currentCaseIdRef = useRef<string | null>(null);
+  const defaultCaseNameRef = useRef(t("cbt.cases.defaultName"));
+  const migratedNoteRef = useRef(t("cbt.cases.migratedNote"));
 
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect --
@@ -187,7 +217,14 @@ export default function CbtWorkspace() {
     setPastContext(draft.pastContext);
     setFreeText(draft.freeText);
     setActiveField(draft.mode === "free" ? "free" : "situation");
-    setHistory(readHistory());
+    const archive = readCaseArchive(
+      defaultCaseNameRef.current,
+      migratedNoteRef.current,
+    );
+    casesRef.current = archive.cases;
+    currentCaseIdRef.current = archive.currentCaseId;
+    setCaseFiles(archive.cases);
+    setCurrentCaseId(archive.currentCaseId);
     setHydrated(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
@@ -457,6 +494,65 @@ export default function CbtWorkspace() {
     [t],
   );
 
+  const currentCase = useMemo(
+    () => caseFiles.find((item) => item.id === currentCaseId) ?? null,
+    [caseFiles, currentCaseId],
+  );
+
+  const commitCases = useCallback(
+    (nextCases: CaseFile[], nextCurrentId?: string | null) => {
+      casesRef.current = nextCases;
+      setCaseFiles(nextCases);
+      saveCases(nextCases);
+      if (nextCurrentId !== undefined) {
+        currentCaseIdRef.current = nextCurrentId;
+        setCurrentCaseId(nextCurrentId);
+        saveCurrentCaseId(nextCurrentId);
+      }
+    },
+    [],
+  );
+
+  /** 自动归档到当前个案；尚未选择个案时创建一个默认个案。 */
+  const archiveCaseEntry = useCallback(
+    (entry: CaseEntry) => {
+      let nextCases = casesRef.current;
+      let caseId = currentCaseIdRef.current;
+
+      if (!caseId || !nextCases.some((item) => item.id === caseId)) {
+        const autoCase = createCaseFile(
+          t("cbt.cases.defaultName"),
+          t("cbt.cases.defaultNote"),
+        );
+        nextCases = [autoCase, ...nextCases];
+        caseId = autoCase.id;
+      }
+
+      commitCases(addCaseEntry(nextCases, caseId, entry), caseId);
+    },
+    [commitCases, t],
+  );
+
+  const handleExportCase = useCallback(
+    (targetCase?: CaseFile) => {
+      const caseFile =
+        targetCase ??
+        casesRef.current.find((item) => item.id === currentCaseIdRef.current) ??
+        null;
+      if (!caseFile || caseFile.entries.length === 0) {
+        setToast({ id: Date.now(), message: t("cbt.cases.exportEmpty") });
+        return;
+      }
+
+      downloadTextFile(
+        caseReportFilename(caseFile),
+        buildCaseReport(caseFile, t),
+      );
+      setToast({ id: Date.now(), message: t("cbt.cases.exportToast") });
+    },
+    [t],
+  );
+
   const handleAnalyze = useCallback(async () => {
     stopListening();
     const trimmed = complaint.trim();
@@ -486,6 +582,8 @@ export default function CbtWorkspace() {
       return;
     }
 
+    const emotionIntensity =
+      inputMode === "guided" && hasEmotionSignal ? intensity : null;
     setLoading(true);
     setError(null);
 
@@ -501,8 +599,7 @@ export default function CbtWorkspace() {
           complaint: trimmed,
           mode: "cbt",
           lang: language,
-          emotionIntensity:
-            inputMode === "guided" && hasEmotionSignal ? intensity : null,
+          emotionIntensity,
           behaviors: inputMode === "guided" ? behaviors.trim() : "",
           pastContext: inputMode === "guided" ? pastContext.trim() : "",
         }),
@@ -535,19 +632,31 @@ export default function CbtWorkspace() {
       const createdAt = new Date().toISOString();
       setResult(normalized);
       setResultCreatedAt(createdAt);
+      setLoadedSocratic(null);
+      setLoadedEntryId(null);
       setCopiedAll(false);
+      setSocraticCopied(false);
 
-      const entry: HistoryEntry = {
-        id: createId(),
-        createdAt,
-        complaint: trimmed,
-        result: normalized,
+      const draftSnapshot: DraftInput = {
+        mode: inputMode,
+        situation,
+        thoughts,
+        emotionTags: [...emotionTags],
+        intensity,
+        bodyReactions,
+        behaviors,
+        pastContext,
+        freeText,
       };
-      setHistory((previous) => {
-        const next = [entry, ...previous].slice(0, HISTORY_LIMIT);
-        saveHistory(next);
-        return next;
-      });
+      archiveCaseEntry(
+        createAnalysisCaseEntry({
+          createdAt,
+          complaint: trimmed,
+          intensity: emotionIntensity,
+          draft: draftSnapshot,
+          result: normalized,
+        }),
+      );
 
       if (window.matchMedia("(max-width: 1023px)").matches) {
         window.requestAnimationFrame(() => {
@@ -560,9 +669,13 @@ export default function CbtWorkspace() {
       setLoading(false);
     }
   }, [
+    archiveCaseEntry,
     behaviors,
+    bodyReactions,
     complaint,
     contentChars,
+    emotionTags,
+    freeText,
     hasEmotionSignal,
     inputMode,
     intensity,
@@ -571,8 +684,10 @@ export default function CbtWorkspace() {
     openPasswordDialog,
     password,
     pastContext,
+    situation,
     stopListening,
     t,
+    thoughts,
   ]);
 
   useEffect(() => {
@@ -624,8 +739,11 @@ export default function CbtWorkspace() {
     setActiveField(inputMode === "free" ? "free" : "situation");
     setResult(null);
     setResultCreatedAt("");
+    setLoadedSocratic(null);
+    setLoadedEntryId(null);
     setError(null);
     setCopiedAll(false);
+    setSocraticCopied(false);
     saveDraft({
       mode: inputMode,
       situation: "",
@@ -639,18 +757,120 @@ export default function CbtWorkspace() {
     });
   }, [inputMode, stopListening]);
 
-  const handleDeleteEntry = useCallback((id: string) => {
-    setHistory((previous) => {
-      const next = previous.filter((entry) => entry.id !== id);
-      saveHistory(next);
-      return next;
-    });
+  const clearLoadedView = useCallback(() => {
+    setResult(null);
+    setResultCreatedAt("");
+    setLoadedSocratic(null);
+    setLoadedEntryId(null);
+    setCopiedAll(false);
+    setSocraticCopied(false);
   }, []);
 
-  const handleClearHistory = useCallback(() => {
-    setHistory([]);
-    saveHistory([]);
-  }, []);
+  const handleSelectCase = useCallback(
+    (caseId: string) => {
+      if (caseId === currentCaseIdRef.current) return;
+      commitCases(casesRef.current, caseId);
+      clearLoadedView();
+      setError(null);
+    },
+    [clearLoadedView, commitCases],
+  );
+
+  const handleCreateCase = useCallback(
+    (code: string, note: string) => {
+      const created = createCaseFile(code, note);
+      commitCases([created, ...casesRef.current], created.id);
+      clearLoadedView();
+      setError(null);
+    },
+    [clearLoadedView, commitCases],
+  );
+
+  const handleSelectEntry = useCallback(
+    (entry: CaseEntry) => {
+      stopListening();
+      setError(null);
+      setCopiedAll(false);
+      setSocraticCopied(false);
+      setLoadedEntryId(entry.id);
+
+      if (entry.kind === "analysis") {
+        const draft = entry.draft;
+        setInputMode(draft.mode);
+        setSituation(draft.situation);
+        setThoughts(draft.thoughts);
+        setEmotionTags([...draft.emotionTags]);
+        setIntensity(draft.intensity);
+        setBodyReactions(draft.bodyReactions);
+        setBehaviors(draft.behaviors);
+        setPastContext(draft.pastContext);
+        setPastContextOpen(Boolean(draft.pastContext.trim()));
+        setActiveField(draft.mode === "free" ? "free" : "situation");
+        setResult(entry.result);
+        setResultCreatedAt(entry.createdAt);
+        setLoadedSocratic(null);
+      } else {
+        setResult(null);
+        setResultCreatedAt("");
+        setLoadedSocratic({
+          createdAt: entry.createdAt,
+          thought: entry.thought,
+          context: entry.context,
+          result: entry.result,
+        });
+      }
+
+      setCaseDrawerOpen(false);
+      setToast({ id: Date.now(), message: t("cbt.cases.loadedToast") });
+      if (window.matchMedia("(max-width: 1023px)").matches) {
+        window.requestAnimationFrame(() => {
+          resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
+    },
+    [stopListening, t],
+  );
+
+  const handleDeleteEntry = useCallback(
+    (caseId: string, entryId: string) => {
+      commitCases(deleteCaseEntry(casesRef.current, caseId, entryId));
+      if (loadedEntryId === entryId) clearLoadedView();
+    },
+    [clearLoadedView, commitCases, loadedEntryId],
+  );
+
+  const handleClearCase = useCallback(
+    (caseId: string) => {
+      commitCases(clearCaseEntries(casesRef.current, caseId));
+      if (currentCaseIdRef.current === caseId) clearLoadedView();
+      setToast({ id: Date.now(), message: t("cbt.cases.clearToast") });
+    },
+    [clearLoadedView, commitCases, t],
+  );
+
+  const handleArchiveSocratic = useCallback(
+    (payload: SocraticArchivePayload) => {
+      archiveCaseEntry(createSocraticCaseEntry(payload));
+    },
+    [archiveCaseEntry],
+  );
+
+  const handleCopyLoadedSocratic = useCallback(async () => {
+    if (!loadedSocratic) return;
+    const ok = await copyText(
+      buildSocraticText(
+        loadedSocratic.thought,
+        loadedSocratic.context,
+        loadedSocratic.result,
+        loadedSocratic.createdAt,
+      ),
+      t("cbt.socratic.copyToast"),
+    );
+    if (ok) {
+      setSocraticCopied(true);
+      window.setTimeout(() => setSocraticCopied(false), 2200);
+    }
+  }, [copyText, loadedSocratic, t]);
 
   /** 打开独立深挖工作台；传入自动思维时预填并开始一次新的工作台会话。 */
   const handleOpenSocratic = useCallback(
@@ -691,34 +911,6 @@ export default function CbtWorkspace() {
     setPastContextOpen((open) => !open);
   }, [activeField, pastContextOpen]);
 
-  const handleSelectEntry = useCallback(
-    (entry: HistoryEntry) => {
-      stopListening();
-      setInputMode("free");
-      setFreeText(entry.complaint.slice(0, MAX_LENGTH));
-      setSituation("");
-      setThoughts("");
-      setEmotionTags([]);
-      setIntensity(DEFAULT_EMOTION_INTENSITY);
-      setBodyReactions("");
-      setBehaviors("");
-      setPastContext("");
-      setPastContextOpen(false);
-      setActiveField("free");
-      setResult(entry.result);
-      setResultCreatedAt(entry.createdAt);
-      setError(null);
-      setCopiedAll(false);
-      setHistoryOpen(false);
-      if (window.matchMedia("(max-width: 1023px)").matches) {
-        window.requestAnimationFrame(() => {
-          resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-        });
-      }
-    },
-    [stopListening],
-  );
-
   if (!hydrated) {
     return (
       <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col items-center justify-center gap-4 bg-slate-50">
@@ -757,14 +949,15 @@ export default function CbtWorkspace() {
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={() => setHistoryOpen(true)}
-              className="relative flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white/80 px-3 text-sm font-medium text-slate-600 shadow-sm backdrop-blur transition hover:border-teal-200 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/20"
+              onClick={() => setCaseDrawerOpen(true)}
+              aria-label={t("cbt.cases.openAria")}
+              className="relative flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white/80 px-2.5 text-sm font-medium text-slate-600 shadow-sm backdrop-blur transition hover:border-teal-200 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/20 sm:px-3"
             >
-              <HistoryIcon className="h-4.5 w-4.5" />
-              {t("cbt.historyLabel")}
-              {history.length > 0 ? (
+              <FolderIcon className="h-4.5 w-4.5" />
+              <span className="hidden sm:inline">{t("cbt.cases.manage")}</span>
+              {currentCase && currentCase.entries.length > 0 ? (
                 <span className="ml-0.5 rounded-full bg-teal-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
-                  {history.length}
+                  {currentCase.entries.length}
                 </span>
               ) : null}
             </button>
@@ -779,6 +972,32 @@ export default function CbtWorkspace() {
             </button>
           </div>
         </header>
+
+        <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/80 px-3 py-2 text-[11px] shadow-sm backdrop-blur">
+          <span className="hidden items-center gap-1.5 font-medium text-slate-400 sm:flex">
+            <FolderIcon className="h-3.5 w-3.5" />
+            {t("cbt.cases.barLabel")}
+          </span>
+          <button
+            type="button"
+            onClick={() => setCaseDrawerOpen(true)}
+            aria-label={t("cbt.cases.openAria")}
+            className="flex min-w-0 items-center gap-1.5 rounded-lg bg-teal-50 px-2.5 py-1 text-[12px] font-semibold text-teal-800 ring-1 ring-teal-100 transition hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/20"
+          >
+            <span className="max-w-[11rem] truncate sm:max-w-[20rem]">
+              {currentCase?.code ?? t("cbt.cases.untitled")}
+            </span>
+            <ChevronDownIcon className="h-3.5 w-3.5 shrink-0" />
+          </button>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-500">
+            {t("cbt.cases.recordCount", {
+              count: currentCase?.entries.length ?? 0,
+            })}
+          </span>
+          <span className="ml-auto hidden text-[10px] text-slate-400 sm:inline">
+            {t("cbt.cases.localOnly")}
+          </span>
+        </div>
 
         <SessionFlow />
 
@@ -1127,6 +1346,33 @@ export default function CbtWorkspace() {
           <section ref={resultRef} className="min-w-0 scroll-mt-20 lg:scroll-mt-24">
             {loading ? (
               <LoadingPanel />
+            ) : loadedSocratic ? (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200/80 bg-sky-50/80 px-3 py-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sky-800">
+                    {t("cbt.cases.socraticLoaded")}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleExportCase()}
+                    disabled={!currentCase || currentCase.entries.length === 0}
+                    aria-label={t("cbt.cases.exportAria")}
+                    className="flex h-8 items-center rounded-lg border border-sky-200 bg-white px-2.5 text-[11px] font-semibold text-sky-700 transition hover:bg-sky-100 disabled:cursor-not-allowed disabled:text-slate-300"
+                  >
+                    {t("cbt.cases.exportShort")}
+                  </button>
+                </div>
+                <SocraticResultView
+                  thought={loadedSocratic.thought}
+                  context={loadedSocratic.context}
+                  createdAt={loadedSocratic.createdAt}
+                  result={loadedSocratic.result}
+                  speaking={false}
+                  copied={socraticCopied}
+                  ttsError={null}
+                  onCopy={handleCopyLoadedSocratic}
+                />
+              </div>
             ) : result ? (
               <ResultView
                 result={result}
@@ -1135,6 +1381,8 @@ export default function CbtWorkspace() {
                 onCopyAll={handleCopyAll}
                 onCopy={copyText}
                 onDeepDive={handleOpenSocratic}
+                onExport={() => handleExportCase()}
+                exportDisabled={!currentCase || currentCase.entries.length === 0}
               />
             ) : (
               <EmptyPanel />
@@ -1194,6 +1442,7 @@ export default function CbtWorkspace() {
         onRequestPassword={openPasswordDialog}
         onInvalidPassword={invalidatePassword}
         onCopy={copyText}
+        onArchiveResult={handleArchiveSocratic}
       />
 
       <PasswordDialog
@@ -1206,14 +1455,18 @@ export default function CbtWorkspace() {
         onSubmit={handlePasswordSubmit}
       />
 
-      <HistoryPanel
-        key={`history-${historyOpen ? "open" : "closed"}`}
-        open={historyOpen}
-        entries={history}
-        onClose={() => setHistoryOpen(false)}
-        onSelect={handleSelectEntry}
-        onDelete={handleDeleteEntry}
-        onClear={handleClearHistory}
+      <CaseDrawer
+        key={`case-drawer-${caseDrawerOpen ? "open" : "closed"}`}
+        open={caseDrawerOpen}
+        cases={caseFiles}
+        currentCaseId={currentCaseId}
+        onClose={() => setCaseDrawerOpen(false)}
+        onSelectCase={handleSelectCase}
+        onCreateCase={handleCreateCase}
+        onSelectEntry={handleSelectEntry}
+        onDeleteEntry={handleDeleteEntry}
+        onClearCase={handleClearCase}
+        onExport={handleExportCase}
       />
 
       {toast ? (

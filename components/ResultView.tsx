@@ -11,6 +11,8 @@ type ResultViewProps = {
   onCopyAll: () => void;
   onCopy: (text: string, message?: string) => void;
   onDeepDive?: (thought: string) => void;
+  onExport?: () => void;
+  exportDisabled?: boolean;
 };
 
 function CardHeader({ index, title, hint }: { index: string; title: string; hint?: string }) {
@@ -46,6 +48,8 @@ export default function ResultView({
   onCopyAll,
   onCopy,
   onDeepDive,
+  onExport,
+  exportDisabled = false,
 }: ResultViewProps) {
   const { t, language } = useLanguage();
   const countUnit = (key: string, count: number) =>
@@ -69,18 +73,31 @@ export default function ResultView({
             </p>
           ) : null}
         </div>
-        <button
-          type="button"
-          onClick={onCopyAll}
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-600 shadow-sm transition hover:border-teal-200 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/20"
-        >
-          {copiedAll ? (
-            <CheckIcon className="h-4 w-4 text-teal-600" />
-          ) : (
-            <CopyIcon className="h-4 w-4" />
-          )}
-          {copiedAll ? t("cbt.result.copied") : t("cbt.result.copyAll")}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onExport ? (
+            <button
+              type="button"
+              onClick={onExport}
+              disabled={exportDisabled}
+              aria-label={t("cbt.cases.exportAria")}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 text-sm font-medium text-teal-700 shadow-sm transition hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/20 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-300"
+            >
+              {t("cbt.cases.exportShort")}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={onCopyAll}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-600 shadow-sm transition hover:border-teal-200 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-500/20"
+          >
+            {copiedAll ? (
+              <CheckIcon className="h-4 w-4 text-teal-600" />
+            ) : (
+              <CopyIcon className="h-4 w-4" />
+            )}
+            {copiedAll ? t("cbt.result.copied") : t("cbt.result.copyAll")}
+          </button>
+        </div>
       </div>
 
       {result.modelSummary ? (
